@@ -1,68 +1,86 @@
-import { DraftModelError, type DraftPhoto } from "./ai-draft";
+import {
+  DraftModelError,
+  photosForWriting,
+  writingPrompt,
+  type DraftPhoto,
+  type WritingFacts,
+} from "./ai-draft";
 
 /**
- * Public AI Gateway model list (https://vercel.com/ai-gateway/models):
- * google/gemini-2.5-flash — chat, vision, structured-output.
- * Named here so a configured server knows which id to send.
- * This module does not call the model unless `callDescriptionModel` is invoked.
+ * Public AI Gateway catalog, November 2026: input and output token prices are both "0".
+ * Text only. A free vision model is not selected here; photographs are not attached.
+ * This module does not call the model unless `callWritingModel` is invoked.
  */
-export const DESCRIPTION_MODEL = "google/gemini-2.5-flash";
+export const WRITING_MODEL = "nvidia/nemotron-3.5-lightning-free";
 
-const PROMPT = [
-  "Look at these listing photos and return JSON only.",
-  "Keys: description (string or null), wearVisible (boolean), comparable (boolean).",
-  "Do not invent brand, fabric, authenticity, age, condition, or defects.",
-  "A photo does not prove vintage or a fair price.",
-  "Do not include a price, a number, contact details, or any other key.",
-  "wearVisible is true only when wear can be seen. comparable is true only when a real comparable is known. Otherwise false.",
-].join(" ");
+function failureCode(error: unknown): "ai-timeout" | "ai-unavailable" | "ai-rate-limited" | "ai-no-credit" | "ai-invalid" {
+  if (error instanceof DraftModelError) return error.code;
+  if (error instanceof SyntaxError) return "ai-invalid";
+  const name = error instanceof Error ? error.name : "";
+  if (name === "AbortError" || name === "TimeoutError") return "ai-timeout";
+  const status =
+    typeof error === "object" && error && "statusCode" in error ? Number((error as { statusCode?: number }).statusCode) : 0;
+  if (status === 429) return "ai-rate-limited";
+  if (status === 401 || status === 402 || status === 403) return "ai-no-credit";
+  const message = error instanceof Error ? error.message.toLowerCase() : "";
+  if (
+    message.includes("credit") ||
+    message.includes("insufficient") ||
+    message.includes("quota") ||
+    message.includes("unauthenticated") ||
+    name === "GatewayAuthenticationError"
+  ) {
+    return "ai-no-credit";
+  }
+  if (name === "NoObjectGeneratedError" || name === "AI_NoObjectGeneratedError") return "ai-invalid";
+  return "ai-unavailable";
+}
 
 /**
- * Reads a configured gateway. Callers must already have checked the server config.
- * Tests and the unconfigured form do not call this.
+ * Reads `AI_GATEWAY_API_KEY` from the environment via the AI SDK.
+ * Callers must already have checked that the feature is on.
+ * Tests do not call this.
  */
-export async function callDescriptionModel(photos: DraftPhoto[], apiKey: string): Promise<unknown> {
+export async function callWritingModel(facts: WritingFacts, photos: DraftPhoto[]): Promise<unknown> {
+  const { generateText, Output } = await import("ai");
+  const { z } = await import("zod");
+  const images = photosForWriting(photos);
+  const prompt = writingPrompt(facts);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 20_000);
   try {
-    const response = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
-      method: "POST",
-      signal: controller.signal,
-      headers: {
-        authorization: `Bearer ${apiKey}`,
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({
-        model: DESCRIPTION_MODEL,
-        messages: [
-          {
-            role: "user",
-            content: [
-              { type: "text", text: PROMPT },
-              ...photos.map((photo) => ({
-                type: "image_url",
-                image_url: {
-                  url: `data:${photo.contentType};base64,${Buffer.from(photo.bytes).toString("base64")}`,
-                },
-              })),
-            ],
-          },
-        ],
+    const result = await generateText({
+      model: WRITING_MODEL,
+      reasoning: "none",
+      maxOutputTokens: 700,
+      abortSignal: controller.signal,
+      output: Output.object({
+        schema: z.object({
+          title: z.string(),
+          description: z.string(),
+        }),
       }),
+      ...(images.length > 0
+        ? {
+            messages: [
+              {
+                role: "user" as const,
+                content: [
+                  { type: "text" as const, text: prompt },
+                  ...images.map((photo) => ({
+                    type: "file" as const,
+                    mediaType: photo.contentType,
+                    data: photo.bytes,
+                  })),
+                ],
+              },
+            ],
+          }
+        : { prompt }),
     });
-    if (response.status === 429) throw new DraftModelError("ai-rate-limited");
-    if (!response.ok) throw new DraftModelError("ai-unavailable");
-    const payload = (await response.json()) as {
-      choices?: { message?: { content?: unknown } }[];
-    };
-    const content = payload.choices?.[0]?.message?.content;
-    if (typeof content !== "string") throw new DraftModelError("ai-unavailable");
-    const json = content.trim().replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
-    return JSON.parse(json) as unknown;
+    return result.output;
   } catch (error) {
-    if (error instanceof DraftModelError || error instanceof SyntaxError) throw error;
-    if (controller.signal.aborted) throw new DraftModelError("ai-timeout");
-    throw new DraftModelError("ai-unavailable");
+    throw new DraftModelError(failureCode(error));
   } finally {
     clearTimeout(timer);
   }

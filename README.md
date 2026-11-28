@@ -73,8 +73,8 @@ Every variable the product knows about, and the milestone that needs it. Copy [`
 | `RESEND_API_KEY` | auth | Sends the email-verification message. Without this and `EMAIL_FROM`, email sign-up stays unavailable and no account is created. |
 | `EMAIL_FROM` | auth | From address for that message, for example `The Old Wardrobe <hello@theoldwardrobe.example>`. |
 | `ADMIN_USER_IDS` | admin queue | Comma-separated profile ids allowed to decide the moderation queue. Empty means there are no admins. A seller cannot grant this. |
-| `AI_DRAFT` | AI draft | Set to `on` only to allow a description draft. Unset or `off` keeps the form manual. |
-| `AI_GATEWAY_API_KEY` | AI draft | Gateway key. The draft stays off without this and without `AI_DRAFT=on`. |
+| `AI_DRAFT` | Help me write | Set to `on` to show the button. Unset or `off` hides it and posting stays manual. |
+| `AI_GATEWAY_API_KEY` | Help me write | Vercel AI Gateway key. The button stays hidden without this and without `AI_DRAFT=on`. The call uses the free text model `nvidia/nemotron-3.5-lightning-free`. Photographs are not sent: the gateway catalog has no free vision model. A missing key or a credit/auth failure hides the button and does not block publish. |
 
 `VERCEL_URL`, `VERCEL_ENV`, and `VERCEL_PROJECT_PRODUCTION_URL` are set by Vercel. They are not part of `.env.example`. A Vercel production build runs `npm run db:migrate` only when `VERCEL_ENV` is `production` and `DATABASE_URL` is set. See Deploy.
 

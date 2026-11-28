@@ -14,6 +14,7 @@ import { listingsRepo } from "@/lib/data";
 import { getDictionary } from "@/lib/i18n";
 import { listOwnedPhotos } from "@/lib/listings/actions";
 import { sellCopy } from "@/lib/listings/sell-copy";
+import { sellerCardFor } from "@/lib/listings/seller-card";
 import { homePath, sellPath, signInPath } from "@/lib/paths";
 
 export async function generateMetadata({
@@ -48,6 +49,8 @@ export default async function EditListingPage({
             <h1>{dict.sell.title}</h1>
           </div>
           <SellForm
+            locale={raw}
+            seller={await sellerCardFor(null, raw, dict)}
             signedIn={false}
             returnPath={`${sellPath(raw)}/${id}`}
             blobConfigured={Boolean(process.env.BLOB_READ_WRITE_TOKEN)}
@@ -55,6 +58,7 @@ export default async function EditListingPage({
               code,
               label: countries[code].nativeName,
               currency: countries[code].currency,
+              currencyLabel: countries[code].currencyLabel,
               cities: [...countries[code].cities],
             }))}
             categories={categoryKeys.map((key) => ({
@@ -89,7 +93,10 @@ export default async function EditListingPage({
   const listing = await listingsRepo.getById(id);
   if (!listing || !profile || listing.sellerId !== profile.id) notFound();
   const dict = getDictionary(raw);
-  const freeSalesLeft = await freeSalesLeftFor(profile.id);
+  const [freeSalesLeft, seller] = await Promise.all([
+    freeSalesLeftFor(profile.id),
+    sellerCardFor(profile, listing.country, dict),
+  ]);
   const owned = await listOwnedPhotos(listing.id);
   const readyPhotos = owned.filter((photo) => photo.status === "ready");
   const formCopy = sellCopy(dict);
@@ -112,6 +119,8 @@ export default async function EditListingPage({
           <p className="hint">{dict.sell.priceDropNote}</p>
         </div>
           <SellForm
+          locale={raw}
+          seller={seller}
           signedIn
           returnPath={`${sellPath(listing.country)}/${listing.id}`}
           blobConfigured={Boolean(process.env.BLOB_READ_WRITE_TOKEN)}
@@ -119,6 +128,7 @@ export default async function EditListingPage({
             code,
             label: countries[code].nativeName,
             currency: countries[code].currency,
+            currencyLabel: countries[code].currencyLabel,
             cities: [...countries[code].cities],
           }))}
           categories={categoryKeys.map((key) => ({

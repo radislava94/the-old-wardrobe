@@ -27,19 +27,21 @@ export default async function SignInPage({
   searchParams,
 }: {
   params: Promise<{ country: string }>;
-  searchParams: Promise<{ next?: string }>;
+  searchParams: Promise<{ next?: string; mode?: string }>;
 }) {
   const { country: raw } = await params;
   if (!isCountry(raw)) notFound();
   const dict = getDictionary(raw);
   const providers = enabledProviders();
-  const nextPath = safeNextPath(raw, (await searchParams).next);
+  const query = await searchParams;
+  const nextPath = safeNextPath(raw, query.next);
+  const initialMode = query.mode === "sign-up" ? "sign-up" : "sign-in";
 
   return (
     <section className="page-block">
       <div className="wrap sell-layout">
         <p className="eyebrow">{dict.account.signIn}</p>
-        <h1>{dict.auth.signInTitle}</h1>
+        <h1>{initialMode === "sign-up" ? dict.auth.signUpTitle : dict.auth.signInTitle}</h1>
         <p className="lead">{dict.auth.both}</p>
         {providers.email ? (
           <AuthForm
@@ -48,6 +50,7 @@ export default async function SignInPage({
             google={providers.google}
             facebook={providers.facebook}
             signUpEnabled={providers.signUp}
+            initialMode={initialMode}
             copy={{
               signInTitle: dict.auth.signInTitle,
               signUpTitle: dict.auth.signUpTitle,

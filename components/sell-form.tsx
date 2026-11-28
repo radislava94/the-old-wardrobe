@@ -2,12 +2,8 @@
 
 import { upload } from "@vercel/blob/client";
 import { useEffect, useId, useRef, useState } from "react";
-import { FeeLines } from "@/components/fee-lines";
-import { commissionConfig } from "@/lib/commission/config";
-import { formatStoredMoney } from "@/lib/commission/format";
-import { saleQuote } from "@/lib/commission/quote";
+import { SellerCard } from "@/components/seller-card";
 import type { CountryCode } from "@/lib/countries";
-import type { Dictionary } from "@/lib/i18n";
 import {
   listingAiAvailability,
   listingAiDraft,
@@ -16,55 +12,39 @@ import {
   saveListing,
   verifyListingPhoto,
 } from "@/lib/listings/actions";
-import {
-  applyDescription,
-  draftRequestAllowed,
-  type AiAvailability,
-  type DescriptionSuggestion,
-} from "@/lib/listings/ai-draft";
+import { applyWriting, draftRequestAllowed, type AiAvailability } from "@/lib/listings/ai-draft";
 import { photoProblem } from "@/lib/listings/photo-rules";
 import type { PublishResult } from "@/lib/listings/publish-types";
 import {
   MAX_LISTING_PHOTOS,
   MIN_LISTING_PHOTOS,
-  SELL_STEPS,
   clearDraft,
   countablePhoto,
   draftHasWords,
   draftStorageKey,
   draftsMatch,
   fillPattern,
-  firstBlockingStep,
+  issuesForListing,
   issuesForPrice,
-  issuesForStep,
   loadDraft,
   moveItem,
   reorderItem,
   saveDraft,
-  type SellCheck,
-  type SellStep,
   type StoredSellDraft,
 } from "@/lib/listings/sell-steps";
-import { formatMoney } from "@/lib/money";
+import { euroEquivalent, formatEuro } from "@/lib/money";
 import { signInPath } from "@/lib/paths";
-import type { CategoryKey, CurrencyCode } from "@/lib/types";
+import type { CategoryKey, CurrencyCode, RatingSummary } from "@/lib/types";
+import { formatStoredMoney } from "@/lib/commission/format";
+import { saleQuote } from "@/lib/commission/quote";
 
 type Option = { value: string; label: string };
 
-const TILTS = ["-2.4deg", "1.8deg", "-1.2deg", "2.4deg", "-1.6deg", "1.1deg", "-0.8deg", "2deg"];
+const TILTS = ["-1.1deg", "1.4deg", "-1.6deg", "1.1deg", "-0.8deg", "1.8deg", "-1.2deg", "0.6deg"];
 
-const SPARKS = [
-  { left: "14%", top: "28%", delay: "0s", color: "var(--mustard)" },
-  { left: "78%", top: "18%", delay: "0.05s", color: "var(--rose)" },
-  { left: "24%", top: "62%", delay: "0.12s", color: "var(--mustard-soft)" },
-  { left: "70%", top: "58%", delay: "0.18s", color: "var(--rose-soft)" },
-  { left: "48%", top: "16%", delay: "0.08s", color: "var(--mustard)" },
-  { left: "86%", top: "40%", delay: "0.22s", color: "var(--rose)" },
-  { left: "8%", top: "46%", delay: "0.16s", color: "var(--mustard-soft)" },
-  { left: "60%", top: "72%", delay: "0.28s", color: "var(--mustard)" },
-  { left: "36%", top: "74%", delay: "0.1s", color: "var(--rose)" },
-  { left: "52%", top: "40%", delay: "0.24s", color: "var(--mustard-soft)" },
-];
+export function receiveAmount(pattern: string, amount: string): string {
+  return pattern.replaceAll("{amount}", amount);
+}
 
 export type FeePreviewCopy = {
   /** Already includes the remaining count. */
@@ -84,10 +64,6 @@ export type FeePreviewCopy = {
     standard: string;
   };
 };
-
-export function receiveAmount(pattern: string, amount: string): string {
-  return pattern.replaceAll("{amount}", amount);
-}
 
 type LocalPhoto = {
   key: string;
@@ -117,7 +93,18 @@ function prefersStillness(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+export type SellerPreview = {
+  name: string;
+  bio: string;
+  handle: string | null;
+  since: string;
+  summary: RatingSummary;
+  figure: string;
+  ratingLabel: string;
+};
+
 export function SellForm({
+  locale,
   countries,
   categories,
   initial,
@@ -127,11 +114,14 @@ export function SellForm({
   fees,
   signedIn,
   returnPath,
+  seller,
 }: {
+  locale: CountryCode;
   countries: {
     code: CountryCode;
     label: string;
     currency: string;
+    currencyLabel: string;
     cities: string[];
   }[];
   categories: Option[];
@@ -180,27 +170,76 @@ export function SellForm({
     signInLink: string;
     saveDraft: string;
     aiAsk: string;
+    aiUndo: string;
+    aiWorking: string;
+    aiFilled: string;
+    aiNeedFacts: string;
     aiApplyDescription: string;
     aiApplyWarning: string;
     aiWarningLabel: string;
-    flow: Dictionary["sell"]["flow"];
+    flow: {
+      stepsLabel: string;
+      photos: string;
+      story: string;
+      price: string;
+      shipping: string;
+      photosDrop: string;
+      photosProgressFew: string;
+      photosProgress: string;
+      photosCover: string;
+      photosMoveEarlier: string;
+      photosMoveLater: string;
+      photosRemove: string;
+      photosDrag: string;
+      photosNeed: string;
+      photosTooMany: string;
+      photosSaved: string;
+      photosRetry: string;
+      hang: string;
+      hanging: string;
+      working: string;
+      continueDraft: string;
+      discardDraft: string;
+      draftFound: string;
+      draftSaved: string;
+      signInLead: string;
+      stepHint: string;
+      fieldTitle: string;
+      fieldCategory: string;
+      fieldSize: string;
+      fieldCity: string;
+      fieldStory: string;
+      fieldPrice: string;
+      fieldCondition: string;
+      fieldBrand: string;
+      fieldCountry: string;
+      photoAlt: string;
+      accountDraft: string;
+    };
     sizeTagPattern: string;
     shippingNone: string;
+    available: string;
+    ships: string;
+    storyHeading: string;
+    sellerHeading: string;
+    returnsPrivate: string;
+    approxPattern: string;
     errors: Record<string, string>;
   };
   freeSalesLeft: number;
-  fees: FeePreviewCopy;
+  fees: {
+    youReceivePattern: string;
+    enterPrice: string;
+  };
   signedIn: boolean;
   returnPath: string;
+  seller: SellerPreview;
 }) {
   const formId = useId();
-  const headingRef = useRef<HTMLHeadingElement>(null);
   const dragKey = useRef<string | null>(null);
   const opened = useRef(false);
-  const stepped = useRef(false);
   const storageKey = draftStorageKey(initial.country, initial.id);
   const previews = new Map((initial.photoPreviews ?? []).map((photo) => [photo.id, photo.url ?? ""]));
-  const [step, setStep] = useState<SellStep>("photos");
   const [country, setCountry] = useState(initial.country);
   const [listingId, setListingId] = useState(initial.id ?? "");
   const [sellerKind, setSellerKind] = useState(initial.sellerKind);
@@ -223,19 +262,20 @@ export function SellForm({
     })),
   );
   const [issues, setIssues] = useState<string[]>([]);
+  const [attempted, setAttempted] = useState(false);
+  const [touched, setTouched] = useState<Set<string>>(() => new Set());
   const [failure, setFailure] = useState<PublishResult | null>(null);
   const [pending, setPending] = useState(false);
   const [hanging, setHanging] = useState(false);
-  const [previewOpen, setPreviewOpen] = useState(false);
   const [dropOver, setDropOver] = useState(false);
   const [ai, setAi] = useState<AiAvailability | null>(null);
-  const [suggestion, setSuggestion] = useState<DescriptionSuggestion | null>(null);
-  const [aiError, setAiError] = useState<string | null>(null);
+  const [aiNote, setAiNote] = useState<string | null>(null);
+  const [aiPending, setAiPending] = useState(false);
+  const [undo, setUndo] = useState<{ title: string; story: string } | null>(null);
   const [offer, setOffer] = useState<StoredSellDraft | null>(null);
   const [readyToSave, setReadyToSave] = useState(false);
   const [savedLocally, setSavedLocally] = useState(false);
   const [photosTrimmed, setPhotosTrimmed] = useState(false);
-  const [accountNote, setAccountNote] = useState(false);
   const selected = countries.find((item) => item.code === country) ?? countries[0];
   const currency = (selected?.currency ?? "MKD") as CurrencyCode;
   const amount = Number(price);
@@ -248,18 +288,23 @@ export function SellForm({
           freeShipping: false,
         })
       : null;
-  const stepIndex = SELL_STEPS.indexOf(step);
   const photoCount = photos.filter((photo) => countablePhoto({ serverId: photo.serverId, hasFile: Boolean(photo.file) })).length;
   const progressPattern = photoCount < MIN_LISTING_PHOTOS ? copy.flow.photosProgressFew : copy.flow.photosProgress;
   const cover = photos[0]?.previewUrl || "";
-  const shownPrice = issuesForPrice(price).length === 0 ? formatMoney(Number(price.trim()), country) : "";
-  const shippingLines = previewShipping();
+  const priceOk = issuesForPrice(price).length === 0;
+  const shownApprox = priceOk ? euroEquivalent(Number(price.trim()), currency) : null;
+  const categoryLabel = categories.find((item) => item.value === category)?.label ?? "";
 
-  function previewShipping(): string[] {
-    return [copy.shippingNone];
+  function mark(field: string) {
+    setTouched((current) => {
+      if (current.has(field)) return current;
+      const next = new Set(current);
+      next.add(field);
+      return next;
+    });
   }
 
-  function check(): SellCheck {
+  function check() {
     return {
       photoCount,
       story: { title, category, size, city, story, condition, brand },
@@ -284,6 +329,10 @@ export function SellForm({
       country: copy.flow.fieldCountry,
     };
     return known[code] ?? copy.errors[code] ?? copy.flow.stepHint;
+  }
+
+  function visible(code: string): boolean {
+    return issues.includes(code) && (attempted || touched.has(code.startsWith("photo") ? "photos" : code));
   }
 
   useEffect(() => {
@@ -314,20 +363,12 @@ export function SellForm({
   }, [initial, storageKey]);
 
   useEffect(() => {
-    if (!stepped.current) {
-      stepped.current = true;
-      return;
-    }
-    headingRef.current?.focus();
-  }, [step]);
-
-  useEffect(() => {
     if (!readyToSave || offer) return;
     const handle = window.setTimeout(() => {
       const stored = {
         version: 1 as const,
         savedAt: Date.now(),
-        step,
+        step: "story" as const,
         ...(listingId ? { listingId } : {}),
         sellerKind,
         country,
@@ -368,7 +409,6 @@ export function SellForm({
     readyToSave,
     offer,
     storageKey,
-    step,
     listingId,
     sellerKind,
     country,
@@ -422,6 +462,7 @@ export function SellForm({
     }
     setPhotos(next);
     setIssues([...new Set(problems)]);
+    mark("photos");
     for (const photo of created) {
       if (!photo.file) continue;
       const key = photo.key;
@@ -445,6 +486,7 @@ export function SellForm({
   async function removePhoto(photo: LocalPhoto) {
     const index = photos.findIndex((item) => item.key === photo.key);
     setPhotos((current) => current.filter((item) => item.key !== photo.key));
+    mark("photos");
     if (!photo.serverId || !listingId) {
       if (photo.previewUrl.startsWith("blob:")) URL.revokeObjectURL(photo.previewUrl);
       return;
@@ -453,28 +495,12 @@ export function SellForm({
     if (!result.ok) {
       setPhotos((current) => {
         if (current.some((item) => item.key === photo.key)) return current;
-        const copy = [...current];
-        copy.splice(Math.min(Math.max(index, 0), copy.length), 0, photo);
-        return copy;
+        const copyPhotos = [...current];
+        copyPhotos.splice(Math.min(Math.max(index, 0), copyPhotos.length), 0, photo);
+        return copyPhotos;
       });
       setFailure(result);
     }
-  }
-
-  function goTo(next: SellStep) {
-    const target = SELL_STEPS.indexOf(next);
-    if (target > stepIndex) {
-      for (const candidate of SELL_STEPS.slice(0, target)) {
-        const found = issuesForStep(candidate, check());
-        if (found.length > 0) {
-          setStep(candidate);
-          setIssues(found);
-          return;
-        }
-      }
-    }
-    setIssues([]);
-    setStep(next);
   }
 
   async function restore(draft: StoredSellDraft) {
@@ -489,7 +515,6 @@ export function SellForm({
     setStory(draft.story);
     setCity(draft.city);
     setPrice(draft.price);
-    setStep(draft.step);
     setListingId(initial.id || draft.listingId || "");
     for (const photo of photos) {
       if (photo.previewUrl.startsWith("blob:")) URL.revokeObjectURL(photo.previewUrl);
@@ -611,23 +636,28 @@ export function SellForm({
     return ids;
   }
 
-  async function persist(intent: "draft" | "publish") {
+  function focusIssue(code: string) {
+    const name = code.startsWith("photo") ? "photos" : code;
+    document.querySelector<HTMLElement>(`[data-field="${name}"]`)?.focus();
+  }
+
+  async function persist() {
     setFailure(null);
-    setAccountNote(false);
-    const blocking = firstBlockingStep(check());
-    if (blocking) {
-      setStep(blocking);
-      setIssues(issuesForStep(blocking, check()));
+    const found = issuesForListing(check());
+    if (found.length > 0) {
+      setAttempted(true);
+      setIssues(found);
+      focusIssue(found[0] ?? "title");
       return;
     }
     if (!signedIn) {
       setFailure({ ok: false, error: { code: "unauthenticated" } });
       return;
     }
-    const hasNew = photos.some((photo) => photo.file && !photo.serverId);
-    if ((hasNew || intent === "publish") && !blobConfigured) {
+    if (!blobConfigured) {
       setIssues(["photo-blob"]);
-      setStep("photos");
+      setAttempted(true);
+      focusIssue("photos");
       return;
     }
     setPending(true);
@@ -644,19 +674,14 @@ export function SellForm({
       }
       const ids = await uploadFresh(id, photos);
       if (!ids) return;
-      const saved = await saveListing(payload(intent, ids));
+      const saved = await saveListing(payload("publish", ids));
       if (!saved.ok) {
         setFailure(saved);
         return;
       }
       setListingId(saved.listing.id);
-      if (intent === "draft") {
-        setAccountNote(true);
-        return;
-      }
       clearDraft(window.localStorage, storageKey);
       const href = `/${saved.listing.country}/listing/${saved.listing.slug}`;
-      // A full load shows the listing the server just published.
       if (prefersStillness()) {
         // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- published page should load fresh
         window.location.assign(href);
@@ -679,43 +704,83 @@ export function SellForm({
 
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const intent = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value");
-    if (intent === "draft" || intent === "publish") void persist(intent);
+    void persist();
   }
 
-  async function askForDescription() {
-    if (!ai || !draftRequestAllowed(ai) || !listingId) return;
-    setAiError(null);
+  function readyForHelp(): boolean {
+    return Boolean(title.trim() || story.trim() || category || size.trim() || brand.trim() || city.trim());
+  }
+
+  async function askForWriting() {
+    if (!ai || !draftRequestAllowed(ai)) return;
+    if (!readyForHelp()) {
+      setAiNote(copy.aiNeedFacts);
+      return;
+    }
+    setAiNote(null);
+    setAiPending(true);
+    const previous = { title, story };
     try {
-      const result = await listingAiDraft(listingId);
+      const result = await listingAiDraft({
+        locale,
+        title,
+        story,
+        category: categoryLabel,
+        size,
+        brand,
+        condition,
+        city,
+      });
       if (!result.ok) {
-        setAiError(result.error.code);
-        setSuggestion(null);
+        if (result.error.code === "ai-off" || result.error.code === "ai-no-credit") {
+          setAi({ available: false, reason: "unconfigured" });
+          setAiNote(copy.errors["ai-off"] ?? null);
+          return;
+        }
+        setAiNote(copy.errors[result.error.code] ?? copy.errors["ai-unavailable"] ?? null);
         return;
       }
-      setSuggestion(result.suggestion);
+      const next = applyWriting(previous, result.suggestion);
+      setUndo(previous);
+      setTitle(next.title);
+      setStory(next.story);
+      setAiNote(copy.aiFilled);
     } catch {
-      setAiError("ai-unavailable");
-      setSuggestion(null);
+      setAiNote(copy.errors["ai-unavailable"] ?? null);
+    } finally {
+      setAiPending(false);
     }
   }
 
-  const signInHref = `${signInPath(initial.country)}?next=${encodeURIComponent(returnPath)}`;
-  const invalid = new Set(issues);
+  function undoWriting() {
+    if (!undo) return;
+    setTitle(undo.title);
+    setStory(undo.story);
+    setUndo(null);
+    setAiNote(null);
+  }
+
+  const accountHref = `${signInPath(locale)}?mode=sign-up&next=${encodeURIComponent(returnPath)}`;
+  const fileProps = {
+    name: "photo",
+    type: "file" as const,
+    accept: "image/jpeg,image/png,image/webp",
+    multiple: true,
+    "data-field": "photos",
+    onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
+      addFiles([...(event.target.files ?? [])]);
+      event.target.value = "";
+    },
+  };
 
   return (
-    <form className="sell-form wardrobe-form" onSubmit={onSubmit} aria-busy={pending || hanging}>
+    <form className="listing-editor" onSubmit={onSubmit} aria-busy={pending || hanging}>
       {signedIn ? null : (
-        <aside className="door-peek">
-          <div className="mini-arch" aria-hidden="true" />
-          <div>
-            <h2>{copy.flow.signInTitle}</h2>
-            <p>{copy.flow.signInLead}</p>
-            <a className="peek-link" href={signInHref}>
-              {copy.signInLink}
-            </a>
-          </div>
-        </aside>
+        <p className="hint editor-account">
+          <a href={accountHref}>{copy.signInLink}</a>
+          {" · "}
+          {copy.flow.signInLead}
+        </p>
       )}
       {offer ? (
         <div className="draft-banner" role="status">
@@ -728,474 +793,406 @@ export function SellForm({
           </button>
         </div>
       ) : null}
-      <nav aria-label={copy.flow.stepsLabel}>
-        <ol className="step-rail">
-          {SELL_STEPS.map((item, index) => (
-            <li key={item}>
-              <button type="button" aria-current={item === step ? "step" : undefined} onClick={() => goTo(item)}>
-                <span className="n">{index + 1}</span>
-                {copy.flow[item]}
-              </button>
-            </li>
-          ))}
-        </ol>
-      </nav>
-      <button
-        type="button"
-        className="btn btn-ghost preview-toggle"
-        aria-pressed={previewOpen}
-        onClick={() => setPreviewOpen((open) => !open)}
-      >
-        {previewOpen ? copy.flow.previewHide : copy.flow.previewShow}
-      </button>
-      <div className="wardrobe-stage">
-        <div className="wardrobe-main">
-          {step === "photos" ? (
-            <section aria-labelledby={`${formId}-photos`}>
-              <div className="step-copy">
-                <h2 id={`${formId}-photos`} tabIndex={-1} ref={headingRef}>
-                  {copy.flow.photosTitle}
-                </h2>
-                <p>{copy.flow.photosLead}</p>
-              </div>
-              <div
-                className={dropOver ? "photo-drop is-over" : "photo-drop"}
-                onDragOver={(event) => {
-                  if (![...event.dataTransfer.types].includes("Files")) return;
-                  event.preventDefault();
-                  setDropOver(true);
-                }}
-                onDragLeave={() => setDropOver(false)}
-                onDrop={(event) => {
-                  if (![...event.dataTransfer.types].includes("Files")) return;
-                  event.preventDefault();
-                  setDropOver(false);
-                  addFiles([...event.dataTransfer.files]);
+      <div className="detail">
+        <div className="editor-gallery">
+          <div className={cover ? "polaroid" : "polaroid is-empty"} style={{ ["--tilt" as string]: "-1.1deg" }}>
+            <span className="size">{size.trim() ? fillPattern(copy.sizeTagPattern, { size: size.trim() }) : copy.size}</span>
+            <div
+              className={dropOver ? "ph is-over" : "ph"}
+              onDragOver={(event) => {
+                if (![...event.dataTransfer.types].includes("Files")) return;
+                event.preventDefault();
+                setDropOver(true);
+              }}
+              onDragLeave={() => setDropOver(false)}
+              onDrop={(event) => {
+                if (![...event.dataTransfer.types].includes("Files")) return;
+                event.preventDefault();
+                setDropOver(false);
+                addFiles([...event.dataTransfer.files]);
+              }}
+            >
+              {cover ? (
+                // eslint-disable-next-line @next/next/no-img-element -- local or already-stored preview
+                <img src={cover} alt={title.trim() || copy.flow.photoAlt} />
+              ) : (
+                <div className="ph-empty editor-drop">
+                  <p>{copy.flow.photosDrop}</p>
+                  <input id={`${formId}-file`} className="editor-file" aria-describedby={`${formId}-photo-hint`} {...fileProps} />
+                </div>
+              )}
+            </div>
+          </div>
+          <ul className="editor-film">
+            {photos.map((photo, index) => (
+              <li key={photo.key}>
+                <article
+                  className={index === 0 ? "editor-shot is-cover" : "editor-shot"}
+                  style={{ ["--tilt" as string]: TILTS[index % TILTS.length] }}
+                  data-photo-key={photo.key}
+                  tabIndex={0}
+                  aria-label={`${index + 1}. ${photo.name || copy.flow.photosSaved}${index === 0 ? `, ${copy.flow.photosCover}` : ""}`}
+                  onKeyDown={(event) => {
+                    if (event.key === "ArrowLeft") {
+                      event.preventDefault();
+                      shift(index, -1);
+                    }
+                    if (event.key === "ArrowRight") {
+                      event.preventDefault();
+                      shift(index, 1);
+                    }
+                  }}
+                  onDragOver={(event) => {
+                    if (!dragKey.current) return;
+                    event.preventDefault();
+                  }}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    const fromKey = dragKey.current;
+                    dragKey.current = null;
+                    if (!fromKey) return;
+                    setPhotos((current) => {
+                      const from = current.findIndex((item) => item.key === fromKey);
+                      const to = current.findIndex((item) => item.key === photo.key);
+                      return reorderItem(current, from, to);
+                    });
+                  }}
+                >
+                  {photo.previewUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- local or already-stored preview
+                    <img src={photo.previewUrl} alt="" />
+                  ) : (
+                    <div className="ph-empty" role="img" aria-label={copy.flow.photosSaved} />
+                  )}
+                  <div className="pile-actions">
+                    <button
+                      type="button"
+                      className="drag-handle"
+                      draggable
+                      aria-label={copy.flow.photosDrag}
+                      onDragStart={(event) => {
+                        dragKey.current = photo.key;
+                        event.dataTransfer.effectAllowed = "move";
+                        event.dataTransfer.setData("text/plain", photo.key);
+                      }}
+                      onDragEnd={() => {
+                        dragKey.current = null;
+                      }}
+                    >
+                      ↕
+                    </button>
+                    <button type="button" aria-label={copy.flow.photosMoveEarlier} disabled={index === 0} onClick={() => shift(index, -1)}>
+                      ‹
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={copy.flow.photosMoveLater}
+                      disabled={index === photos.length - 1}
+                      onClick={() => shift(index, 1)}
+                    >
+                      ›
+                    </button>
+                    <button type="button" aria-label={copy.flow.photosRemove} onClick={() => void removePhoto(photo)}>
+                      ×
+                    </button>
+                  </div>
+                </article>
+              </li>
+            ))}
+            {photos.length > 0 && photos.length < MAX_LISTING_PHOTOS ? (
+              <li>
+                <label className="editor-add">
+                  <input className="editor-file" aria-label={copy.flow.photosDrop} {...fileProps} />
+                  <span>+</span>
+                </label>
+              </li>
+            ) : null}
+          </ul>
+          <p id={`${formId}-photo-hint`} className="photo-progress" aria-live="polite">
+            <span className="photo-pips" aria-hidden="true">
+              {Array.from({ length: MIN_LISTING_PHOTOS }, (_, index) => (
+                <i key={index} className={index < photoCount ? "is-on" : undefined} />
+              ))}
+            </span>
+            {fillPattern(progressPattern, { count: photoCount })}
+          </p>
+          <p className="hint">{blobConfigured ? copy.photoHint : copy.photoBlob}</p>
+          {photosTrimmed ? <p className="hint">{copy.flow.photosRetry}</p> : null}
+          {visible("photos-few") || visible("photos-many") || issues.includes("photo-blob") || issues.includes("photo") ? (
+            <p className="field-hint" role="alert">
+              {say(issues.find((code) => code.startsWith("photo")) ?? "photos-few")}
+            </p>
+          ) : null}
+        </div>
+        <div className="detail-copy">
+          <p className="eyebrow">
+            <label>
+              <span className="editor-kicker">{copy.category}</span>
+              <select
+                name="category"
+                className="editor-eyebrow"
+                data-field="category"
+                value={category}
+                aria-invalid={visible("category") || undefined}
+                onBlur={() => mark("category")}
+                onChange={(event) => setCategory(event.target.value)}
+              >
+                <option value="">{copy.category}</option>
+                {categories.map((item) => (
+                  <option key={item.value} value={item.value as CategoryKey}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <span aria-hidden="true">·</span>
+            <span>{city.trim() || copy.city}</span>
+            {visible("category") ? <small className="field-hint">{say("category")}</small> : null}
+          </p>
+          <h1>
+            <label className="editor-kicker" htmlFor={`${formId}-title`}>
+              {copy.name}
+            </label>
+            <textarea
+              id={`${formId}-title`}
+              className="editor-title"
+              name="title"
+              data-field="title"
+              rows={1}
+              maxLength={80}
+              placeholder={copy.namePlaceholder}
+              value={title}
+              aria-invalid={visible("title") || undefined}
+              onBlur={() => mark("title")}
+              onChange={(event) => {
+                setTitle(event.target.value.replace(/\s*\n+\s*/g, " "));
+                const el = event.currentTarget;
+                el.style.height = "auto";
+                el.style.height = `${el.scrollHeight}px`;
+              }}
+            />
+            {visible("title") ? <small className="field-hint">{say("title")}</small> : null}
+          </h1>
+          <p className={`price price-lg editor-price`}>
+            {currency === "EUR" ? <span aria-hidden="true">€</span> : null}
+            <label className="editor-kicker" htmlFor={`${formId}-price`}>
+              {copy.price}
+            </label>
+            <input
+              id={`${formId}-price`}
+              name="price"
+              data-field="price"
+              inputMode="numeric"
+              value={price}
+              placeholder="0"
+              aria-invalid={visible("price") || undefined}
+              onBlur={() => mark("price")}
+              onChange={(event) => setPrice(event.target.value.replace(/[^\d]/g, "").slice(0, 12))}
+            />
+            {currency === "EUR" ? null : <span>{selected?.currencyLabel}</span>}
+            {visible("price") ? <small className="field-hint">{say("price")}</small> : null}
+          </p>
+          {shownApprox !== null ? <p className="approx">{fillPattern(copy.approxPattern, { eur: formatEuro(shownApprox) })}</p> : null}
+          <p className="approx">
+            {quoted
+              ? receiveAmount(fees.youReceivePattern, formatStoredMoney(quoted.sellerPayoutAmount, quoted.currency))
+              : fees.enterPrice}
+          </p>
+          <p className="approx editor-country">
+            <label>
+              {copy.country}
+              <select
+                name="country"
+                value={country}
+                onChange={(event) => {
+                  const next = event.target.value as CountryCode;
+                  setCountry(next);
+                  const cities = countries.find((item) => item.code === next)?.cities ?? [];
+                  setCity((current) => (cities.includes(current) ? current : ""));
                 }}
               >
-                <input
-                  id={`${formId}-file`}
-                  className="photo-input"
-                  name="photo"
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  multiple
-                  aria-describedby={`${formId}-photo-hint`}
-                  onChange={(event) => {
-                    addFiles([...(event.target.files ?? [])]);
-                    event.target.value = "";
-                  }}
-                />
-                <label htmlFor={`${formId}-file`}>{copy.flow.photosDrop}</label>
-                <small id={`${formId}-photo-hint`}>
-                  {copy.photoCount} {blobConfigured ? copy.photoHint : copy.photoBlob}
-                </small>
-              </div>
-              <p className="photo-progress" aria-live="polite">
-                <span className="photo-pips" aria-hidden="true">
-                  {Array.from({ length: MIN_LISTING_PHOTOS }, (_, index) => (
-                    <i key={index} className={index < photoCount ? "is-on" : undefined} />
-                  ))}
-                </span>
-                {fillPattern(progressPattern, { count: photoCount })}
-              </p>
-              {photosTrimmed ? <p className="hint">{copy.flow.photosRetry}</p> : null}
-              {photos.length > 0 ? (
-                <ul className="polaroid-pile">
-                  {photos.map((photo, index) => (
-                    <li key={photo.key}>
-                      <article
-                        className={index === 0 ? "pile-shot is-cover" : "pile-shot"}
-                        style={{ ["--tilt" as string]: TILTS[index % TILTS.length] }}
-                        data-photo-key={photo.key}
-                        tabIndex={0}
-                        aria-label={`${index + 1}. ${photo.name || copy.flow.photosSaved}${index === 0 ? `, ${copy.flow.photosCover}` : ""}`}
-                        onKeyDown={(event) => {
-                          if (event.key === "ArrowLeft") {
-                            event.preventDefault();
-                            shift(index, -1);
-                          }
-                          if (event.key === "ArrowRight") {
-                            event.preventDefault();
-                            shift(index, 1);
-                          }
-                        }}
-                        onDragOver={(event) => {
-                          if (!dragKey.current) return;
-                          event.preventDefault();
-                        }}
-                        onDrop={(event) => {
-                          event.preventDefault();
-                          const fromKey = dragKey.current;
-                          dragKey.current = null;
-                          if (!fromKey) return;
-                          setPhotos((current) => {
-                            const from = current.findIndex((item) => item.key === fromKey);
-                            const to = current.findIndex((item) => item.key === photo.key);
-                            return reorderItem(current, from, to);
-                          });
-                        }}
-                      >
-                        {index === 0 ? <span className="cover-tape">{copy.flow.photosCover}</span> : null}
-                        {photo.previewUrl ? (
-                          // eslint-disable-next-line @next/next/no-img-element -- local or already-stored preview
-                          <img src={photo.previewUrl} alt={copy.flow.photoAlt} />
-                        ) : (
-                          <div className="ph-empty" role="img" aria-label={copy.flow.photosSaved} />
-                        )}
-                        <div className="pile-actions">
-                          <button
-                            type="button"
-                            className="drag-handle"
-                            draggable
-                            aria-label={copy.flow.photosDrag}
-                            onDragStart={(event) => {
-                              dragKey.current = photo.key;
-                              event.dataTransfer.effectAllowed = "move";
-                              event.dataTransfer.setData("text/plain", photo.key);
-                            }}
-                            onDragEnd={() => {
-                              dragKey.current = null;
-                            }}
-                          >
-                            ↕
-                          </button>
-                          <button type="button" aria-label={copy.flow.photosMoveEarlier} disabled={index === 0} onClick={() => shift(index, -1)}>
-                            ‹
-                          </button>
-                          <button
-                            type="button"
-                            aria-label={copy.flow.photosMoveLater}
-                            disabled={index === photos.length - 1}
-                            onClick={() => shift(index, 1)}
-                          >
-                            ›
-                          </button>
-                          <button type="button" aria-label={copy.flow.photosRemove} onClick={() => void removePhoto(photo)}>
-                            ×
-                          </button>
-                        </div>
-                      </article>
-                    </li>
-                  ))}
-                </ul>
+                {countries.map((item) => (
+                  <option key={item.code} value={item.code}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </p>
+          <p className="status-line">
+            {copy.available}
+            {" · "}
+            {copy.ships}
+          </p>
+          <p className="ship-note">
+            <span>{copy.shippingNone}</span>
+          </p>
+          <div className="story-block">
+            <div className="editor-tools">
+              <h2>{copy.storyHeading}</h2>
+              {ai && draftRequestAllowed(ai) ? (
+                <button type="button" className="btn btn-ghost" onClick={() => void askForWriting()} disabled={pending || aiPending}>
+                  {aiPending ? copy.aiWorking : copy.aiAsk}
+                </button>
               ) : null}
-            </section>
-          ) : null}
-
-          {step === "story" ? (
-            <section aria-labelledby={`${formId}-story`}>
-              <div className="step-copy">
-                <h2 id={`${formId}-story`} tabIndex={-1} ref={headingRef}>
-                  {copy.flow.storyTitle}
-                </h2>
-                <p>{copy.flow.storyLead}</p>
-              </div>
-              <fieldset className="choice-set">
-                <legend>{copy.sellerKind}</legend>
-                <label className="choice">
-                  <input
-                    type="radio"
-                    name="sellerKind"
-                    value="private"
-                    checked={sellerKind !== "business"}
-                    onChange={() => setSellerKind("private")}
-                  />
-                  <span>{copy.sellerPrivate}</span>
-                </label>
-                <label className="choice">
-                  <input
-                    type="radio"
-                    name="sellerKind"
-                    value="business"
-                    checked={sellerKind === "business"}
-                    onChange={() => setSellerKind("business")}
-                  />
-                  <span>{copy.sellerBusiness}</span>
-                </label>
-              </fieldset>
-              <label>
-                <span>{copy.name}</span>
+              {undo ? (
+                <button type="button" className="btn btn-ghost" onClick={undoWriting}>
+                  {copy.aiUndo}
+                </button>
+              ) : null}
+            </div>
+            {aiNote ? <p className="hint">{aiNote}</p> : null}
+            <label className="editor-kicker" htmlFor={`${formId}-story`}>
+              {copy.story}
+            </label>
+            <textarea
+              id={`${formId}-story`}
+              className="story editor-story"
+              name="story"
+              data-field="story"
+              rows={5}
+              maxLength={600}
+              placeholder={copy.storyPlaceholder}
+              value={story}
+              aria-invalid={visible("story") || undefined}
+              onBlur={() => mark("story")}
+              onChange={(event) => setStory(event.target.value)}
+            />
+            {visible("story") ? <small className="field-hint">{say("story")}</small> : null}
+          </div>
+          <dl className="facts">
+            <div>
+              <dt>
+                <label htmlFor={`${formId}-size`}>{copy.size}</label>
+              </dt>
+              <dd>
                 <input
-                  name="title"
-                  maxLength={80}
-                  placeholder={copy.namePlaceholder}
-                  value={title}
-                  aria-invalid={invalid.has("title") || undefined}
-                  aria-describedby={invalid.has("title") ? `${formId}-issues` : undefined}
-                  onChange={(event) => setTitle(event.target.value)}
+                  id={`${formId}-size`}
+                  className="editor-fact"
+                  name="size"
+                  data-field="size"
+                  maxLength={12}
+                  placeholder={copy.sizePlaceholder}
+                  value={size}
+                  aria-invalid={visible("size") || undefined}
+                  onBlur={() => mark("size")}
+                  onChange={(event) => setSize(event.target.value)}
                 />
-              </label>
-              <div className="sell-row">
-                <label>
-                  <span>{copy.country}</span>
-                  <select
-                    name="country"
-                    value={country}
-                    onChange={(event) => {
-                      const next = event.target.value as CountryCode;
-                      setCountry(next);
-                      const cities = countries.find((item) => item.code === next)?.cities ?? [];
-                      setCity((current) => (cities.includes(current) ? current : ""));
-                    }}
-                  >
-                    {countries.map((item) => (
-                      <option key={item.code} value={item.code}>
-                        {item.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  <span>{copy.currency}</span>
-                  <input value={selected?.currency ?? ""} readOnly />
-                </label>
-              </div>
-              <div className="sell-row">
-                <label>
-                  <span>{copy.category}</span>
-                  <select
-                    name="category"
-                    value={category}
-                    aria-invalid={invalid.has("category") || undefined}
-                    onChange={(event) => setCategory(event.target.value)}
-                  >
-                    <option value="">—</option>
-                    {categories.map((item) => (
-                      <option key={item.value} value={item.value as CategoryKey}>
-                        {item.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  <span>{copy.size}</span>
-                  <input
-                    name="size"
-                    maxLength={12}
-                    placeholder={copy.sizePlaceholder}
-                    value={size}
-                    aria-invalid={invalid.has("size") || undefined}
-                    onChange={(event) => setSize(event.target.value)}
-                  />
-                </label>
-              </div>
-              <div className="sell-row">
-                <label>
-                  <span>{copy.brand}</span>
-                  <input
-                    name="brand"
-                    maxLength={40}
-                    value={brand}
-                    aria-invalid={invalid.has("brand") || undefined}
-                    onChange={(event) => setBrand(event.target.value)}
-                  />
-                </label>
-                <label>
-                  <span>{copy.condition}</span>
-                  <select
-                    name="condition"
-                    value={condition}
-                    aria-invalid={invalid.has("condition") || undefined}
-                    onChange={(event) => setCondition(event.target.value)}
-                  >
-                    {copy.conditions.map((item) => (
-                      <option key={item.value} value={item.value}>
-                        {item.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-              <label>
-                <span>{copy.city}</span>
+                {visible("size") ? <small className="field-hint">{say("size")}</small> : null}
+              </dd>
+            </div>
+            <div>
+              <dt>
+                <label htmlFor={`${formId}-brand`}>{copy.brand}</label>
+              </dt>
+              <dd>
+                <input
+                  id={`${formId}-brand`}
+                  className="editor-fact"
+                  name="brand"
+                  data-field="brand"
+                  maxLength={40}
+                  value={brand}
+                  placeholder={copy.brand}
+                  aria-invalid={visible("brand") || undefined}
+                  onBlur={() => mark("brand")}
+                  onChange={(event) => setBrand(event.target.value)}
+                />
+                {visible("brand") ? <small className="field-hint">{say("brand")}</small> : null}
+              </dd>
+            </div>
+            <div>
+              <dt>
+                <label htmlFor={`${formId}-condition`}>{copy.condition}</label>
+              </dt>
+              <dd>
                 <select
+                  id={`${formId}-condition`}
+                  className="editor-fact"
+                  name="condition"
+                  data-field="condition"
+                  value={condition}
+                  aria-invalid={visible("condition") || undefined}
+                  onBlur={() => mark("condition")}
+                  onChange={(event) => setCondition(event.target.value)}
+                >
+                  {copy.conditions.map((item) => (
+                    <option key={item.value} value={item.value}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
+                {visible("condition") ? <small className="field-hint">{say("condition")}</small> : null}
+              </dd>
+            </div>
+            <div>
+              <dt>
+                <label htmlFor={`${formId}-city`}>{copy.city}</label>
+              </dt>
+              <dd>
+                <select
+                  id={`${formId}-city`}
+                  className="editor-fact"
                   name="city"
+                  data-field="city"
                   value={city}
-                  aria-invalid={invalid.has("city") || undefined}
+                  aria-invalid={visible("city") || undefined}
+                  onBlur={() => mark("city")}
                   onChange={(event) => setCity(event.target.value)}
                 >
-                  <option value="">—</option>
+                  <option value="">{copy.city}</option>
                   {selected?.cities.map((item) => (
                     <option key={item} value={item}>
                       {item}
                     </option>
                   ))}
                 </select>
-              </label>
-              <label className="story-card">
-                <span className="field-kicker">{copy.story}</span>
-                <textarea
-                  className="story-ink"
-                  name="story"
-                  rows={6}
-                  maxLength={600}
-                  placeholder={copy.storyPlaceholder}
-                  value={story}
-                  aria-invalid={invalid.has("story") || undefined}
-                  onChange={(event) => setStory(event.target.value)}
-                />
-              </label>
-              {ai && draftRequestAllowed(ai) && listingId ? (
-                <div className="ai-note">
-                  <button type="button" className="btn btn-ghost" onClick={() => void askForDescription()} disabled={pending}>
-                    {copy.aiAsk}
-                  </button>
-                  {suggestion?.description ? (
-                    <div>
-                      <p>{suggestion.description}</p>
-                      <button
-                        type="button"
-                        className="btn btn-ghost"
-                        onClick={() => setStory(applyDescription(story, suggestion))}
-                      >
-                        {copy.aiApplyDescription}
-                      </button>
-                    </div>
-                  ) : null}
-                  {suggestion?.priceWarning ? (
-                    <div>
-                      <p>{copy.aiWarningLabel}</p>
-                      <p>{suggestion.priceWarning.text}</p>
-                      <button
-                        type="button"
-                        className="btn btn-ghost"
-                        onClick={() => setStory(`${story.trim()} ${suggestion.priceWarning?.text ?? ""}`.trim())}
-                      >
-                        {copy.aiApplyWarning}
-                      </button>
-                    </div>
-                  ) : null}
-                  {aiError ? (
-                    <p className="form-error" role="alert">
-                      {copy.errors[aiError] ?? aiError}
-                    </p>
-                  ) : null}
-                </div>
-              ) : null}
-            </section>
-          ) : null}
-
-          {step === "price" ? (
-            <section aria-labelledby={`${formId}-price`}>
-              <div className="step-copy">
-                <h2 id={`${formId}-price`} tabIndex={-1} ref={headingRef}>
-                  {copy.flow.priceTitle}
-                </h2>
-                <p>{copy.flow.priceLead}</p>
-              </div>
-              <label className="luggage-price">
-                <span className="hole" aria-hidden="true" />
-                <span className="field-kicker">
-                  {copy.price} ({selected?.currency})
-                </span>
-                <input
-                  name="price"
-                  type="number"
-                  min={1}
-                  step={1}
-                  inputMode="numeric"
-                  value={price}
-                  aria-invalid={invalid.has("price") || undefined}
-                  aria-describedby={`${formId}-fees`}
-                  onChange={(event) => setPrice(event.target.value)}
-                />
-              </label>
-              <div id={`${formId}-fees`}>
-                <FeeLines
-                  freeLeft={fees.freeLeft}
-                  youReceive={
-                    quoted
-                      ? receiveAmount(
-                          fees.youReceivePattern,
-                          formatStoredMoney(quoted.sellerPayoutAmount, quoted.currency),
-                        )
-                      : fees.enterPrice
-                  }
-                  platformFee={quoted ? formatStoredMoney(quoted.commissionAmount, quoted.currency) : undefined}
-                  cap={formatStoredMoney(quoted?.capAmount ?? commissionConfig.cap[currency], currency)}
-                  courier={quoted ? fees.courierBuyer : undefined}
-                  reason={quoted ? fees.reasons[quoted.rateReason] : undefined}
-                  labels={{
-                    platformFee: fees.platformFee,
-                    cap: fees.cap,
-                    courierCharge: fees.courierCharge,
-                  }}
-                />
-              </div>
-            </section>
-          ) : null}
-
-          {step === "shipping" ? (
-            <section aria-labelledby={`${formId}-shipping`}>
-              <div className="step-copy">
-                <h2 id={`${formId}-shipping`} tabIndex={-1} ref={headingRef}>
-                  {copy.flow.shippingTitle}
-                </h2>
-              </div>
-              <div className="parcel-note">
-                <div className="postage-face">
-                  <small>{copy.flow.shippingLead}</small>
-                </div>
-              </div>
-            </section>
-          ) : null}
-
-          {issues.length > 0 ? (
-            <div id={`${formId}-issues`} className="form-error" role="alert">
-              {issues.map((code) => (
-                <p key={code}>{say(code)}</p>
-              ))}
+                {visible("city") ? <small className="field-hint">{say("city")}</small> : null}
+              </dd>
             </div>
-          ) : null}
+          </dl>
+          <div className="status-line editor-kind">
+            <span>{copy.sellerKind}</span>
+            <label>
+              <input type="radio" name="sellerKind" value="private" checked={sellerKind !== "business"} onChange={() => setSellerKind("private")} />
+              {copy.sellerPrivate}
+            </label>
+            <label>
+              <input type="radio" name="sellerKind" value="business" checked={sellerKind === "business"} onChange={() => setSellerKind("business")} />
+              {copy.sellerBusiness}
+            </label>
+          </div>
+          {sellerKind === "business" ? null : <p className="returns-note">{copy.returnsPrivate}</p>}
+          <SellerCard
+            href={seller.handle ? `/${locale}/seller/${seller.handle}` : undefined}
+            heading={copy.sellerHeading}
+            name={seller.name}
+            bio={seller.bio}
+            since={seller.since}
+            summary={seller.summary}
+            figure={seller.figure}
+            ratingLabel={seller.ratingLabel}
+          />
           {failure && !failure.ok ? (
             <div className="form-error" role="alert">
-              {failure.error.code === "unauthenticated" ? <a href={signInHref}>{copy.signIn}</a> : null}
+              {failure.error.code === "unauthenticated" ? <a href={accountHref}>{copy.signIn}</a> : null}
               {failure.error.code === "forbidden" ? <p>{copy.errors.forbidden}</p> : null}
               {failure.error.fields?.map((field) => (
-                <p key={`${field.field}-${field.code}`}>
-                  {field.code !== "fields" && copy.errors[field.code] ? copy.errors[field.code] : say(field.field)}
-                </p>
+                <p key={`${field.field}-${field.code}`}>{field.code !== "fields" && copy.errors[field.code] ? copy.errors[field.code] : say(field.field)}</p>
               ))}
               {failure.error.photos?.map((photo) => (
                 <p key={`${photo.id ?? "photo"}-${photo.code}`}>{copy.errors[photo.code] ?? photo.code}</p>
               ))}
             </div>
           ) : null}
-          <div className="step-actions">
-            {stepIndex > 0 ? (
-              <button type="button" className="btn btn-ghost" onClick={() => goTo(SELL_STEPS[stepIndex - 1] ?? "photos")} disabled={pending}>
-                {copy.flow.back}
-              </button>
-            ) : null}
-            {step !== "shipping" ? (
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => goTo(SELL_STEPS[stepIndex + 1] ?? "shipping")}
-                disabled={pending}
-              >
-                {copy.flow.next}
-              </button>
-            ) : (
-              <>
-                <button type="submit" className="btn btn-ghost" name="intent" value="draft" disabled={pending || hanging}>
-                  {copy.saveDraft}
-                </button>
-                <button type="submit" className="btn btn-primary hang-button" name="intent" value="publish" disabled={pending || hanging}>
-                  {copy.flow.hang}
-                </button>
-              </>
-            )}
+          <div className="detail-actions">
+            <button type="submit" className="btn btn-primary hang-button" disabled={pending || hanging}>
+              {copy.flow.hang}
+            </button>
           </div>
           {pending ? (
             <p className="hint" role="status">
               {copy.flow.working}
-            </p>
-          ) : null}
-          {accountNote ? (
-            <p className="hint" role="status">
-              {copy.flow.accountDraft}
             </p>
           ) : null}
           {savedLocally && !offer ? (
@@ -1204,47 +1201,10 @@ export function SellForm({
             </p>
           ) : null}
         </div>
-        <aside className={previewOpen ? "wardrobe-preview is-open" : "wardrobe-preview"} aria-label={copy.flow.preview}>
-          <p className="eyebrow">{copy.flow.preview}</p>
-          <p className="preview-note">{copy.flow.previewNote}</p>
-          <article className="card wardrobe-card" style={{ ["--r" as string]: "-1.4deg" }}>
-            {size.trim() ? <span className="size">{fillPattern(copy.sizeTagPattern, { size: size.trim() })}</span> : null}
-            <div className="ph">
-              {cover ? (
-                // eslint-disable-next-line @next/next/no-img-element -- local preview of the cover photograph
-                <img src={cover} alt="" />
-              ) : (
-                <div className="ph-empty" />
-              )}
-            </div>
-            <div className="meta">
-              <div>
-                <h3>{title.trim() || copy.flow.previewNameless}</h3>
-                {brand.trim() || condition.trim() ? <p className="era">{brand.trim() || condition.trim()}</p> : null}
-                <p className="ship-note">
-                  {shippingLines.map((line) => (
-                    <span key={line}>{line}</span>
-                  ))}
-                </p>
-              </div>
-              <span className="price">{shownPrice || "—"}</span>
-            </div>
-          </article>
-        </aside>
       </div>
       {hanging ? (
         <div className="hang-curtain" role="status">
-          <div className="hang-arch" aria-hidden="true">
-            <span className="hang-leaf hang-leaf-left" />
-            <span className="hang-leaf hang-leaf-right" />
-            <span className="hang-knob" />
-          </div>
           <p>{copy.flow.hanging}</p>
-          <div className="hang-sparkles" aria-hidden="true">
-            {SPARKS.map((spark) => (
-              <i key={`${spark.left}-${spark.top}`} style={{ left: spark.left, top: spark.top, animationDelay: spark.delay, background: spark.color }} />
-            ))}
-          </div>
         </div>
       ) : null}
     </form>

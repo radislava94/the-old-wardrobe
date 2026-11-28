@@ -9,6 +9,7 @@ export function AuthForm({
   google,
   facebook,
   signUpEnabled,
+  initialMode = "sign-in",
   copy,
 }: {
   country: string;
@@ -16,6 +17,7 @@ export function AuthForm({
   google: boolean;
   facebook: boolean;
   signUpEnabled: boolean;
+  initialMode?: "sign-in" | "sign-up";
   copy: {
     signInTitle: string;
     signUpTitle: string;
@@ -35,7 +37,7 @@ export function AuthForm({
     signUpUnavailable: string;
   };
 }) {
-  const [mode, setMode] = useState<"sign-in" | "sign-up">("sign-in");
+  const [mode, setMode] = useState<"sign-in" | "sign-up">(initialMode);
   const activeMode = signUpEnabled ? mode : "sign-in";
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);

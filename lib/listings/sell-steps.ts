@@ -130,6 +130,17 @@ export function firstBlockingStep(input: SellCheck): SellStep | null {
   return null;
 }
 
+/** Every correction the single listing editor should show at once. */
+export function issuesForListing(input: SellCheck): StepIssue[] {
+  const issues: StepIssue[] = [];
+  for (const step of SELL_STEPS) {
+    for (const issue of issuesForStep(step, input)) {
+      if (!issues.includes(issue)) issues.push(issue);
+    }
+  }
+  return issues;
+}
+
 export function moveItem<T>(items: readonly T[], index: number, direction: -1 | 1): T[] {
   const next = index + direction;
   if (index < 0 || index >= items.length || next < 0 || next >= items.length) return [...items];

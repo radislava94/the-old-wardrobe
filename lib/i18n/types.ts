@@ -208,7 +208,12 @@ export type Dictionary = {
     photoIncomplete: string;
     photoForeign: string;
     saveDraft: string;
+    you: string;
     aiAsk: string;
+    aiUndo: string;
+    aiWorking: string;
+    aiFilled: string;
+    aiNeedFacts: string;
     aiApplyDescription: string;
     aiApplyWarning: string;
     aiWarningLabel: string;

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { SellForm } from "@/components/sell-form";
@@ -10,11 +10,13 @@ import { categoryKeys } from "@/lib/categories";
 import { countries, countryCodes, isCountry, type CountryCode } from "@/lib/countries";
 import { getDictionary } from "@/lib/i18n";
 import { heroPhoto } from "@/lib/photos";
-import { homePath, sellPath } from "@/lib/paths";
+import { homePath, sellPath, signInPath } from "@/lib/paths";
 import { UNITS_PER_EUR } from "@/lib/rates";
+import { authReady } from "@/lib/auth/config";
 import { getSession } from "@/lib/auth/session";
 import { profileForAuthUser } from "@/lib/auth/profile";
 import { sellCopy } from "@/lib/listings/sell-copy";
+import { sellerCardFor } from "@/lib/listings/seller-card";
 import {
   absoluteUrl,
   languageAlternates,
@@ -60,8 +62,20 @@ export default async function SellPage({
   const dict = getDictionary(raw);
   const country = countries[raw];
   const session = await getSession();
+  if (!session && authReady()) {
+    redirect(`${signInPath(raw)}?mode=sign-up&next=${encodeURIComponent(sellPath(raw))}`);
+  }
   const profile = session ? await profileForAuthUser(session.user.id) : null;
-  const freeSalesLeft = profile ? await freeSalesLeftFor(profile.id) : commissionConfig.welcomeSales;
+  const [freeSalesLeft, seller] = await Promise.all([
+    profile ? freeSalesLeftFor(profile.id) : Promise.resolve(commissionConfig.welcomeSales),
+    sellerCardFor(profile, raw, dict),
+  ]);
+  const guide = [
+    { title: dict.sell.flow.photos, body: dict.sell.flow.photosLead },
+    { title: dict.sell.flow.story, body: dict.sell.flow.storyLead },
+    { title: dict.sell.flow.price, body: dict.sell.flow.priceLead },
+    { title: dict.sell.flow.shipping, body: dict.sell.flow.shippingLead },
+  ];
 
   return (
     <section className="page-block">
@@ -77,12 +91,19 @@ export default async function SellPage({
           <p className="eyebrow">{dict.nav.sell}</p>
           <h1>{dict.sell.title}</h1>
           <p className="lead">{dict.sell.intro}</p>
-          <p className="hint">{dict.sell.ratesNote}</p>
-          <p className="rates-table">
-            1 EUR = {UNITS_PER_EUR.MKD} MKD · {UNITS_PER_EUR.RSD} RSD · {UNITS_PER_EUR.ALL} ALL
-          </p>
         </div>
+        <ol className="post-guide" aria-label={dict.sell.flow.stepsLabel}>
+          {guide.map((step, index) => (
+            <li key={step.title}>
+              <span>{index + 1}</span>
+              <strong>{step.title}</strong>
+              <p>{step.body}</p>
+            </li>
+          ))}
+        </ol>
         <SellForm
+            locale={raw}
+            seller={seller}
             signedIn={Boolean(session)}
             returnPath={sellPath(raw)}
             blobConfigured={Boolean(process.env.BLOB_READ_WRITE_TOKEN)}
@@ -90,6 +111,7 @@ export default async function SellPage({
               code,
               label: countries[code].nativeName,
               currency: countries[code].currency,
+              currencyLabel: countries[code].currencyLabel,
               cities: [...countries[code].cities],
             }))}
             categories={categoryKeys.map((key) => ({
@@ -113,6 +135,9 @@ export default async function SellPage({
             freeSalesLeft={freeSalesLeft}
             fees={feePreviewCopy(dict, freeSalesLeft)}
           />
+          <p className="rates-table">
+            1 EUR = {UNITS_PER_EUR.MKD} MKD · {UNITS_PER_EUR.RSD} RSD · {UNITS_PER_EUR.ALL} ALL
+          </p>
       </div>
     </section>
   );

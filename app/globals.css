@@ -129,6 +129,58 @@ header::after {
 .search input { border: 0; background: transparent; outline: none; font-size: 14px; width: 100%; min-width: 0; }
 .icons { display: flex; gap: 16px; }
 .icons svg { display: block; }
+.icon-link {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: 4px;
+  border-radius: 50%;
+}
+.icon-count {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #a2423a;
+  color: var(--cream);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+.saved-page .lead { max-width: 42rem; }
+.saved-empty {
+  max-width: 40rem;
+  margin-top: 8px;
+  padding: 28px 28px 32px;
+  background: rgba(255, 250, 238, 0.72);
+  border: 1px solid rgba(59, 47, 36, 0.2);
+  box-shadow: 6px 6px 0 rgba(201, 161, 74, 0.35);
+}
+.saved-empty .heart-mark {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  margin-bottom: 16px;
+  background: rgba(251, 246, 234, 0.95);
+  border: 1px solid rgba(162, 66, 58, 0.35);
+}
+.saved-empty h2 { font-size: 36px; margin-bottom: 8px; }
+.saved-empty p {
+  max-width: 46ch;
+  margin-bottom: 20px;
+  font-size: 18px;
+  color: var(--ink-soft);
+}
+.heart.is-saved { background: rgba(162, 66, 58, 0.14); }
 .switcher { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .switcher a {
   font-size: 12px;
@@ -726,6 +778,9 @@ footer .brand p { margin-top: 10px; font-style: italic; opacity: 0.85; max-width
   .links { order: 3; width: 100%; margin: 0; justify-content: center; gap: 22px; font-size: 16px; }
   .search { order: 4; width: 100%; margin-left: 0; }
   .icons { margin-left: auto; }
+  .icon-link { margin-left: auto; }
+  .saved-empty { padding: 22px 16px 24px; }
+  .saved-empty h2 { font-size: 30px; }
   .switcher { order: 5; width: 100%; justify-content: center; }
   .picker-nav .switcher { margin-left: 0; }
   .logo .word { font-size: 24px; }

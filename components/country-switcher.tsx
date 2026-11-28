@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { categoryFromSlug } from "@/lib/categories";
 import { countries, countryCodes, type CountryCode } from "@/lib/countries";
 import { journalChrome } from "@/lib/journal/chrome";
-import { blogIndexPath, blogPath, categoryPath, homePath, searchPath, sellPath } from "@/lib/paths";
+import { blogIndexPath, blogPath, categoryPath, homePath, savedPath, searchPath, sellPath } from "@/lib/paths";
 
 export function CountrySwitcher({
   country,
@@ -26,6 +26,7 @@ export function CountrySwitcher({
     if (rest.length === 0) return { href: homePath(target), indexFallback: false };
     if (rest[0] === "sell") return { href: sellPath(target), indexFallback: false };
     if (rest[0] === "search") return { href: searchPath(target), indexFallback: false };
+    if (rest[0] === "saved") return { href: savedPath(target), indexFallback: false };
     if (rest[0] === "listing") return { href: homePath(target), indexFallback: false };
     if (rest[0] === "blog") {
       const article = rest[1];

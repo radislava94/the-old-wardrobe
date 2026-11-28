@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { CountryCode } from "@/lib/countries";
-import { blogIndexPath, homePath, sellPath } from "@/lib/paths";
+import { blogIndexPath, homePath, savedPath, sellPath } from "@/lib/paths";
 
 export function MainNav({
   country,
@@ -24,7 +24,8 @@ export function MainNav({
   const journalHome = blogIndexPath(country);
   const onJournal = pathname === journalHome || pathname.startsWith(`${journalHome}/`);
   const onSell = pathname === sellPath(country);
-  const onBrowse = !onSell && !onJournal;
+  const onSaved = pathname === savedPath(country);
+  const onBrowse = !onSell && !onJournal && !onSaved;
   return (
     <nav className="links" aria-label={label}>
       <Link href={homePath(country)} className={onBrowse ? "active" : undefined} aria-current={onBrowse ? "page" : undefined}>

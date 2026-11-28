@@ -38,6 +38,10 @@ export function accountPath(country: CountryCode): string {
   return `/${country}/account`;
 }
 
+export function savedPath(country: CountryCode): string {
+  return `/${country}/saved`;
+}
+
 export function signInPath(country: CountryCode): string {
   return `/${country}/sign-in`;
 }

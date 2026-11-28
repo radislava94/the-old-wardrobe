@@ -422,6 +422,20 @@ const sr: Dictionary = {
     savedEmpty: "Još nema sačuvanih komada.",
     savedNote: "Kad sačuvaš komad, prodavac dobija imejl ako je pošta uključena. Nema Vibera.",
   },
+  saved: {
+    title: "Sačuvani komadi",
+    lead: "Srce na kartici ostavlja komade ovde, vezane za tvoj nalog.",
+    emptyTitle: "Šipka je još prazna",
+    emptyBody:
+      "Kad ti neki komad ostane u mislima, pritisni srce. Čekaće te ovde, sa istom cenom i pričom.",
+    browse: "Pregledaj nalaze",
+    signInTitle: "Prijavi se da čuvaš komade",
+    signInBody:
+      "Sačuvani komadi žive na nalogu, da te čekaju i sa drugog telefona. Dok nisi prijavljen, srce te vodi na prijavu.",
+    signIn: "Prijava",
+    navLabel: "Sačuvani komadi",
+    countLabel: "Sačuvani komadi, {count}",
+  },
   auth: {
     signInTitle: "Prijava",
     signUpTitle: "Kreiraj nalog",

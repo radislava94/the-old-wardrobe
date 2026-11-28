@@ -367,6 +367,19 @@ export type Dictionary = {
     savedEmpty: string;
     savedNote: string;
   };
+  saved: {
+    title: string;
+    lead: string;
+    emptyTitle: string;
+    emptyBody: string;
+    browse: string;
+    signInTitle: string;
+    signInBody: string;
+    signIn: string;
+    navLabel: string;
+    /** Accessible name for the header heart. `{count}` is the number of saves. */
+    countLabel: string;
+  };
   auth: {
     signInTitle: string;
     signUpTitle: string;

@@ -2,7 +2,7 @@ import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
 import type { CountryCode } from "@/lib/countries";
 import type { RatingSummary } from "@/lib/types";
-import { toggleFavourite } from "@/lib/favourites/actions";
+import { FavouriteButton } from "./favourite-button";
 import { SellerRating } from "./seller-rating";
 
 export function ListingCard({
@@ -27,6 +27,7 @@ export function ListingCard({
   listingId,
   slug,
   country,
+  view,
   saved,
   signedIn,
   saveLabel,
@@ -54,6 +55,7 @@ export function ListingCard({
   listingId: string;
   slug: string;
   country: CountryCode;
+  view: CountryCode;
   saved: boolean;
   signedIn: boolean;
   saveLabel: string;
@@ -63,27 +65,18 @@ export function ListingCard({
   const heartLabel = saved ? unsaveLabel : saveLabel;
   const wear = condition.trim();
   const showWear = wear.length > 0 && wear.toLowerCase() !== era.trim().toLowerCase();
-  const heart = (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill={saved ? "#a2423a" : "none"} stroke="#a2423a" strokeWidth="2" aria-hidden="true">
-      <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z" />
-    </svg>
-  );
   return (
     <article className={sold ? "card listing-card sold" : "card listing-card"} style={{ ["--r" as string]: rotation }}>
-      {signedIn ? (
-        <form className="heart-form" action={toggleFavourite}>
-          <input type="hidden" name="listingId" value={listingId} />
-          <input type="hidden" name="slug" value={slug} />
-          <input type="hidden" name="country" value={country} />
-          <button type="submit" className="heart" aria-label={heartLabel}>
-            {heart}
-          </button>
-        </form>
-      ) : (
-        <Link href={signInHref} className="heart" aria-label={saveLabel}>
-          {heart}
-        </Link>
-      )}
+      <FavouriteButton
+        listingId={listingId}
+        slug={slug}
+        country={country}
+        view={view}
+        saved={saved}
+        signedIn={signedIn}
+        label={heartLabel}
+        signInHref={signInHref}
+      />
       <Link href={href} className="card-link">
         <span className="size">{sizeLabel}</span>
         <div className="ph">

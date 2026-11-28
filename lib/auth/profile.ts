@@ -1,4 +1,5 @@
 import { and, eq } from "drizzle-orm";
+import { cache } from "react";
 import { isCountry, type CountryCode } from "../countries";
 import { getDb } from "../db/client";
 import { profiles } from "../db/schema";
@@ -61,10 +62,10 @@ export async function ensureProfile(
   return row;
 }
 
-export async function profileForAuthUser(userId: string) {
+export const profileForAuthUser = cache(async (userId: string) => {
   const rows = await getDb().select().from(profiles).where(eq(profiles.authUserId, userId));
   return rows[0] ?? null;
-}
+});
 
 export async function deleteMarketplaceData(userId: string) {
   const db = getDb();

@@ -4,11 +4,11 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getSession } from "../auth/session";
-import { profileForAuthUser } from "../auth/profile";
+import { ensureProfile, profileForAuthUser } from "../auth/profile";
 import { getDb } from "../db/client";
 import { favourites, listings, profiles, user } from "../db/schema";
 import { sendEmail } from "../mail";
-import { listingPath, signInPath } from "../paths";
+import { accountPath, homePath, listingPath, savedPath, signInPath } from "../paths";
 import type { CountryCode } from "../countries";
 import { isCountry } from "../countries";
 import { absoluteUrl } from "../seo";
@@ -19,11 +19,14 @@ export async function toggleFavourite(formData: FormData) {
   const listingId = String(formData.get("listingId") ?? "");
   const slug = String(formData.get("slug") ?? "");
   const country: CountryCode = isCountry(countryRaw) ? countryRaw : "mk";
+  const viewRaw = String(formData.get("view") ?? "");
+  const view: CountryCode = isCountry(viewRaw) ? viewRaw : country;
   const back = listingPath(country, slug);
   const session = await getSession();
-  if (!session) redirect(`${signInPath(country)}?next=${encodeURIComponent(back)}`);
-  const profile = await profileForAuthUser(session.user.id);
-  if (!profile) redirect(signInPath(country));
+  if (!session) redirect(`${signInPath(view)}?next=${encodeURIComponent(back)}`);
+  const profile =
+    (await profileForAuthUser(session.user.id)) ??
+    (await ensureProfile(session.user, view));
 
   const db = getDb();
   const existing = await db
@@ -43,7 +46,11 @@ export async function toggleFavourite(formData: FormData) {
     await tellSeller(listingId, profile.name);
   }
   revalidatePath(back);
-  revalidatePath(`/${country}/account`);
+  for (const code of new Set<CountryCode>([country, view])) {
+    revalidatePath(savedPath(code));
+    revalidatePath(accountPath(code));
+    revalidatePath(homePath(code));
+  }
 }
 
 async function tellSeller(listingId: string, buyerName: string) {

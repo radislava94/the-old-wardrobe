@@ -2,13 +2,12 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Avatar } from "@/components/avatar";
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { SellerCard } from "@/components/seller-card";
 import { JsonLd } from "@/components/json-ld";
 import { ListingCard } from "@/components/listing-card";
 import { ListingReport } from "@/components/listing-report";
 import { ShareRow } from "@/components/share-row";
-import { SellerRating } from "@/components/seller-rating";
 import { cardsFor } from "@/lib/cards";
 import { countries, isCountry } from "@/lib/countries";
 import { listings } from "@/lib/data/catalog";
@@ -229,29 +228,21 @@ export default async function ListingPage({
               <p className="returns-note">{dict.listing.returnsPrivate}</p>
             )}
             {seller ? (
-              <Link href={sellerPath(raw, seller.handle)} className="seller-card">
-                <div className="seller-top">
-                  <Avatar name={seller.name} />
-                  <div>
-                    <h2>{dict.listing.seller}</h2>
-                    <p className="seller-name">{seller.name}</p>
-                    <SellerRating
-                      summary={summary}
-                      figure={ratingFigure}
-                      emptyLabel={dict.rating.newSeller}
-                      label={
-                        summary.count
-                          ? dict.rating.aria(ratingFigure, dict.rating.count(summary.count))
-                          : dict.rating.newSeller
-                      }
-                    />
-                  </div>
-                </div>
-                <p>{seller.bio}</p>
-                <p className="hint">
-                  {dict.listing.memberSince} {joined}
-                </p>
-              </Link>
+              <SellerCard
+                href={sellerPath(raw, seller.handle)}
+                heading={dict.listing.seller}
+                name={seller.name}
+                bio={seller.bio}
+                since={`${dict.listing.memberSince} ${joined}`}
+                summary={summary}
+                figure={ratingFigure}
+                emptyLabel={dict.rating.newSeller}
+                ratingLabel={
+                  summary.count
+                    ? dict.rating.aria(ratingFigure, dict.rating.count(summary.count))
+                    : dict.rating.newSeller
+                }
+              />
             ) : null}
             {offerState === "sent" ? (
               <p className="hint" role="status">

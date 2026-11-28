@@ -9,6 +9,7 @@ import {
   draftsMatch,
   fillPattern,
   firstBlockingStep,
+  issuesForListing,
   issuesForPhotos,
   issuesForPrice,
   issuesForStory,
@@ -117,6 +118,15 @@ describe("sell step validation", () => {
     expect(firstBlockingStep(check({ story: story({ title: "" }) }))).toBe("story");
     expect(firstBlockingStep(check({ price: "" }))).toBe("price");
     expect(firstBlockingStep(check())).toBeNull();
+  });
+
+  it("lists every correction for the single editor", () => {
+    expect(issuesForListing(check({ photoCount: 1, story: story({ title: "" }), price: "" }))).toEqual([
+      "photos-few",
+      "title",
+      "price",
+    ]);
+    expect(issuesForListing(check())).toEqual([]);
   });
 
   it("moves the cover when the first photograph changes place", () => {

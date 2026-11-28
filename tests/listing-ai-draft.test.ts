@@ -1,15 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  FREE_VISION_MODEL,
   aiAvailability,
-  applyDescription,
-  applyPriceWarning,
+  applyWriting,
   draftRequestAllowed,
-  requestDescriptionDraft,
-  type DraftListing,
+  photosForWriting,
+  requestWritingHelp,
+  writingPrompt,
   type DraftPhoto,
+  type WritingFacts,
 } from "../lib/listings/ai-draft";
-import { DESCRIPTION_MODEL } from "../lib/listings/ai-gateway";
+import { WRITING_MODEL } from "../lib/listings/ai-gateway";
 
 globalThis.fetch = () => {
   throw new Error("model invoked");
@@ -17,11 +19,16 @@ globalThis.fetch = () => {
 
 const seller = "usr_seller";
 
-function listing(): DraftListing {
+function facts(): WritingFacts {
   return Object.freeze({
-    description: "Старата приказна останува.",
-    sellerId: seller,
-    country: "mk",
+    locale: "mk",
+    title: "Капут",
+    story: "Старата приказна останува.",
+    category: "Палта",
+    size: "38",
+    brand: "",
+    condition: "Носено со љубов",
+    city: "Скопје",
   });
 }
 
@@ -50,108 +57,124 @@ test("unconfigured", () => {
   assert.equal(draftRequestAllowed(aiAvailability({})), false);
 });
 
-test("ai-off does not call a model and does not write the listing", async () => {
-  const row = listing();
+test("configured without a free vision model", () => {
+  const availability = aiAvailability({ AI_DRAFT: "on", AI_GATEWAY_API_KEY: "test-only" });
+  assert.deepEqual(availability, { available: true, vision: false });
+  assert.equal(FREE_VISION_MODEL, null);
+  assert.equal(photosForWriting([photo()]).length, 0);
+});
+
+test("ai-off does not call a model and does not write the facts", async () => {
+  const row = facts();
   let called = false;
-  const result = await requestDescriptionDraft({
+  const result = await requestWritingHelp({
     env: { AI_DRAFT: "off", AI_GATEWAY_API_KEY: "present" },
     sellerId: seller,
-    listing: row,
+    facts: row,
     photos: [photo()],
     run: async () => {
       called = true;
-      return { description: "Нова", wearVisible: true, comparable: true };
+      return { title: "Ново", description: "Нова приказна за капутот." };
     },
   });
   assert.equal(result.ok, false);
   if (!result.ok) assert.equal(result.error.code, "ai-off");
   assert.equal(called, false);
-  assert.equal(row.description, "Старата приказна останува.");
+  assert.equal(row.title, "Капут");
+  assert.equal(row.story, "Старата приказна останува.");
 });
 
-test("a suggestion is not written onto the listing", async () => {
-  const row = listing();
-  const result = await requestDescriptionDraft({
+test("a suggestion is not written until the seller applies it", async () => {
+  const row = facts();
+  let seenPhotos = -1;
+  const result = await requestWritingHelp({
     env: { AI_DRAFT: "on", AI_GATEWAY_API_KEY: "test-only" },
     sellerId: seller,
-    listing: row,
+    facts: row,
     photos: [photo()],
-    run: async () => ({
-      description: "A long dark coat with a wide collar.",
-      wearVisible: true,
-      comparable: true,
-    }),
+    run: async (_facts, photos) => {
+      seenPhotos = photos.length;
+      return {
+        title: "Капут од Скопје",
+        description: "Капут, број 38, носено со љубов, од Скопје.",
+      };
+    },
   });
+  assert.equal(seenPhotos, 0);
   assert.equal(result.ok, true);
   if (!result.ok) return;
-  assert.equal(result.suggestion.description, "A long dark coat with a wide collar.");
-  assert.ok(result.suggestion.priceWarning);
-  assert.notEqual(result.suggestion.description, result.suggestion.priceWarning?.text);
-  assert.equal(/\d/.test(result.suggestion.priceWarning?.text ?? ""), false);
-  assert.equal(row.description, "Старата приказна останува.");
+  assert.equal(row.title, "Капут");
+  assert.equal(row.story, "Старата приказна останува.");
   const price = "1200";
-  assert.equal(applyPriceWarning(price, result.suggestion), price);
-  assert.equal(applyDescription("останата", result.suggestion), result.suggestion.description);
+  const applied = applyWriting({ title: row.title, story: row.story }, result.suggestion);
+  assert.equal(applied.title, "Капут од Скопје");
+  assert.equal(applied.story, result.suggestion.description);
+  assert.equal(price, "1200");
+  const undone = { title: row.title, story: row.story };
+  assert.equal(undone.title, "Капут");
+  assert.equal(undone.story, "Старата приказна останува.");
 });
 
-test("priceWarning is omitted without wear or a comparable", async () => {
-  const row = listing();
-  for (const flags of [
-    { wearVisible: false, comparable: true },
-    { wearVisible: true, comparable: false },
-    { wearVisible: false, comparable: false },
-  ]) {
-    const result = await requestDescriptionDraft({
-      env: { AI_DRAFT: "on", AI_GATEWAY_API_KEY: "test-only" },
-      sellerId: seller,
-      listing: row,
-      photos: [photo()],
-      run: async () => ({
-        description: "A long dark coat with a wide collar.",
-        ...flags,
-      }),
-    });
-    assert.equal(result.ok, true);
-    if (!result.ok) return;
-    assert.equal(result.suggestion.priceWarning, null);
-    assert.equal(row.description, "Старата приказна останува.");
-  }
-});
-
-test("a number, brand, fabric, age, or condition is rejected and not saved", async () => {
-  const row = listing();
+test("a number, contact, or extra key is rejected and not saved", async () => {
+  const row = facts();
   const rejected = [
-    { description: "A wool coat.", wearVisible: true, comparable: true },
-    { description: "From 1970.", wearVisible: false, comparable: false },
-    { description: "An authentic piece.", wearVisible: false, comparable: false },
-    { description: "In excellent condition.", wearVisible: true, comparable: true },
-    { description: "A long coat.", wearVisible: true, comparable: true, price: 1400 },
-    { description: "A long coat.", priceWarning: { text: "Lower it by 20" } },
+    { title: "Капут", description: "Чини 1400 денари." },
+    { title: "Капут", description: "Пиши на ana@example.com." },
+    { title: "Wool coat", description: "Капут од Скопје, број 38." },
+    { title: "Капут", description: "Од 1970, број 38." },
+    { title: "Капут", description: "Капут од Скопје.", price: 1400 },
+    { title: "<b>Капут</b>", description: "Капут од Скопје, број 38." },
   ];
   for (const payload of rejected) {
-    const result = await requestDescriptionDraft({
+    const result = await requestWritingHelp({
       env: { AI_DRAFT: "on", AI_GATEWAY_API_KEY: "test-only" },
       sellerId: seller,
-      listing: row,
+      facts: row,
       photos: [photo()],
       run: async () => payload,
     });
     assert.equal(result.ok, false);
     if (!result.ok) assert.equal(result.error.code, "ai-invalid");
-    assert.equal(row.description, "Старата приказна останува.");
+    assert.equal(row.story, "Старата приказна останува.");
   }
 });
 
-test("the named model id is not invoked", async () => {
-  assert.equal(DESCRIPTION_MODEL, "google/gemini-2.5-flash");
-  const row = listing();
-  const result = await requestDescriptionDraft({
+test("a missing credit or a timeout stays a code and does not write", async () => {
+  const row = facts();
+  const { DraftModelError } = await import("../lib/listings/ai-draft");
+  for (const code of ["ai-no-credit", "ai-timeout"] as const) {
+    const result = await requestWritingHelp({
+      env: { AI_DRAFT: "on", AI_GATEWAY_API_KEY: "test-only" },
+      sellerId: seller,
+      facts: row,
+      run: async () => {
+        throw new DraftModelError(code);
+      },
+    });
+    assert.equal(result.ok, false);
+    if (!result.ok) assert.equal(result.error.code, code);
+    assert.equal(row.title, "Капут");
+  }
+});
+
+test("the prompt asks for the locale language and leaves the price out", () => {
+  const prompt = writingPrompt(facts());
+  assert.match(prompt, /Macedonian/);
+  assert.match(prompt, /38/);
+  assert.match(prompt, /Скопје/);
+  assert.equal(/1200|price:/i.test(prompt), false);
+});
+
+test("the named free model is not invoked when the feature is off", async () => {
+  assert.equal(WRITING_MODEL, "nvidia/nemotron-3.5-lightning-free");
+  const row = facts();
+  const result = await requestWritingHelp({
     env: {},
     sellerId: seller,
-    listing: row,
+    facts: row,
     photos: [photo()],
   });
   assert.equal(result.ok, false);
   if (!result.ok) assert.equal(result.error.code, "ai-off");
-  assert.equal(row.description, "Старата приказна останува.");
+  assert.equal(row.story, "Старата приказна останува.");
 });

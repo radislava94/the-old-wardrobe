@@ -10,14 +10,15 @@ import { feePreviewCopy } from "@/lib/commission/preview-copy";
 import { freeSalesLeftFor } from "@/lib/commission/remaining";
 import { categoryKeys } from "@/lib/categories";
 import { countries, countryCodes, isCountry, type CountryCode } from "@/lib/countries";
+import { listingsRepo } from "@/lib/data";
 import { getDictionary } from "@/lib/i18n";
 import { heroPhoto } from "@/lib/photos";
-import { listingsRepo } from "@/lib/data";
 import { homePath, sellPath, signUpPath } from "@/lib/paths";
 import { UNITS_PER_EUR } from "@/lib/rates";
 import { getSession } from "@/lib/auth/session";
 import { profileForAuthUser } from "@/lib/auth/profile";
 import { sellCopy } from "@/lib/listings/sell-copy";
+import { sellerCardFor } from "@/lib/listings/seller-card";
 import {
   absoluteUrl,
   languageAlternates,
@@ -75,7 +76,10 @@ export default async function SellPage({
   } catch (error) {
     console.error(error);
   }
-  const freeSalesLeft = profile ? await freeSalesLeftFor(profile.id) : commissionConfig.welcomeSales;
+  const [freeSalesLeft, seller] = await Promise.all([
+    profile ? freeSalesLeftFor(profile.id) : Promise.resolve(commissionConfig.welcomeSales),
+    sellerCardFor(profile, raw, dict),
+  ]);
   const dismissed = (await cookies()).get("ow_sell_guide")?.value === "1";
   let showGuide = false;
   if (!dismissed && process.env.DATABASE_URL?.trim()) {
@@ -115,7 +119,9 @@ export default async function SellPage({
           )}
         </div>
         <PostGuide show={showGuide} copy={dict.sell.guide}>
-        <SellForm
+          <SellForm
+            locale={raw}
+            seller={seller}
             signedIn
             returnPath={sellPath(raw)}
             blobConfigured={Boolean(process.env.BLOB_READ_WRITE_TOKEN)}
@@ -123,6 +129,7 @@ export default async function SellPage({
               code,
               label: countries[code].nativeName,
               currency: countries[code].currency,
+              currencyLabel: countries[code].currencyLabel,
               cities: [...countries[code].cities],
             }))}
             categories={categoryKeys.map((key) => ({

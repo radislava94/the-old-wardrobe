@@ -416,6 +416,20 @@ const sq: Dictionary = {
     savedEmpty: "Ende nuk ka copë të ruajtura.",
     savedNote: "Kur ruan një copë, shitësi merr email nëse posta është e ndezur. Nuk ka Viber.",
   },
+  saved: {
+    title: "Copë të ruajtura",
+    lead: "Zemra te karta i lë copat këtu, të lidhura me llogarinë tënde.",
+    emptyTitle: "Shufra është ende bosh",
+    emptyBody:
+      "Kur një copë të mbetet në mendje, shtyp zemrën. Do të të presë këtu, me të njëjtin çmim dhe histori.",
+    browse: "Shfleto gjetjet",
+    signInTitle: "Hyr që t'i ruash copat",
+    signInBody:
+      "Copët e ruajtura jetojnë te llogaria, që të të presin edhe nga një telefon tjetër. Derisa të hysh, zemra të çon te hyrja.",
+    signIn: "Hyrje",
+    navLabel: "Copë të ruajtura",
+    countLabel: "Copë të ruajtura, {count}",
+  },
   auth: {
     signInTitle: "Hyrje",
     signUpTitle: "Krijo llogari",

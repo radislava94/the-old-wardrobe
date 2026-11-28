@@ -143,6 +143,16 @@ export default async function ListingPage({
         />
         <div className="detail">
           <div className={listing.status === "sold" ? "polaroid sold" : "polaroid"}>
+            <FavouriteButton
+              listingId={listing.id}
+              slug={listing.slug}
+              country={raw}
+              view={raw}
+              saved={saved}
+              signedIn={Boolean(viewer)}
+              label={saved ? dict.account.unfavourite : dict.account.favourite}
+              signInHref={`${signInPath(raw)}?next=${encodeURIComponent(listingPath(raw, listing.slug))}`}
+            />
             <span className="size">{dict.sizeTag(listing.size)}</span>
             <div className="ph">
               <Image
@@ -168,6 +178,7 @@ export default async function ListingPage({
             <p className={`price price-lg${listing.status === "sold" ? " is-sold" : ""}`}>
               {price.formatted}
             </p>
+            {viewer ? <p className="hint">{dict.account.savedNote}</p> : null}
             {approx !== null ? (
               <p className="approx">{dict.approxEur(formatEuro(approx))}</p>
             ) : null}
@@ -319,26 +330,6 @@ export default async function ListingPage({
               </form>
             ) : null}
             <div className="detail-actions">
-              {viewer ? (
-                <FavouriteButton
-                  listingId={listing.id}
-                  slug={listing.slug}
-                  country={raw}
-                  saved={saved}
-                  save={dict.account.favourite}
-                  unsave={dict.account.unfavourite}
-                  note={dict.account.savedNote}
-                />
-              ) : (
-                <p>
-                  <Link
-                    className="btn btn-ghost save-signin"
-                    href={`${signInPath(raw)}?next=${encodeURIComponent(listingPath(raw, listing.slug))}`}
-                  >
-                    {dict.account.favourite}
-                  </Link>
-                </p>
-              )}
               {viewer && seller && viewer.id !== seller.id && listing.status === "available" ? (
                 <form className="sell-form offer-form" action={placeOrder}>
                   <h2>{dict.order.place}</h2>

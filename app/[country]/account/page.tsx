@@ -20,7 +20,7 @@ import { formatStoredMoney } from "@/lib/commission/format";
 import { freeSalesLeftFor } from "@/lib/commission/remaining";
 import { saleQuote } from "@/lib/commission/quote";
 import { toggleFavourite } from "@/lib/favourites/actions";
-import { privacyPath, sellPath, signInPath } from "@/lib/paths";
+import { privacyPath, savedPath, sellPath, signInPath } from "@/lib/paths";
 
 export async function generateMetadata({
   params,
@@ -154,7 +154,9 @@ export default async function AccountPage({
         </form>
 
         <section className="account-block">
-          <h2>{dict.account.savedTitle}</h2>
+          <h2>
+            <Link href={savedPath(raw)}>{dict.saved.title}</Link>
+          </h2>
           <p className="hint">{dict.account.savedNote}</p>
           <ul className="own-listings">
             {saved.map((item) => (
@@ -164,6 +166,7 @@ export default async function AccountPage({
                   <input type="hidden" name="listingId" value={item.listingId} />
                   <input type="hidden" name="slug" value={item.slug} />
                   <input type="hidden" name="country" value={item.country} />
+                  <input type="hidden" name="view" value={raw} />
                   <button type="submit" className="btn btn-ghost">
                     {dict.account.unfavourite}
                   </button>
@@ -171,7 +174,7 @@ export default async function AccountPage({
               </li>
             ))}
           </ul>
-          {saved.length === 0 ? <p>{dict.account.savedEmpty}</p> : null}
+          {saved.length === 0 ? <p>{dict.saved.emptyBody}</p> : null}
         </section>
 
         <section className="account-block">

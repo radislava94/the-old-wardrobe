@@ -30,6 +30,8 @@ export function cardProps(listing: Listing, index: number, country: CountryCode,
     listingId: listing.id,
     slug: listing.slug,
     country: listing.country,
+    view: country,
+    signInHref: `${signInPath(country)}?next=${encodeURIComponent(listingPath(listing.country, listing.slug))}`,
   };
 }
 
@@ -65,7 +67,6 @@ export async function cardsFor(items: Listing[], country: CountryCode, dict: Dic
       signedIn: Boolean(viewer),
       saveLabel: dict.account.favourite,
       unsaveLabel: dict.account.unfavourite,
-      signInHref: `${signInPath(country)}?next=${encodeURIComponent(listingPath(listing.country, listing.slug))}`,
     };
   });
 }

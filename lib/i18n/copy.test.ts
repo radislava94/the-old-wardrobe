@@ -40,6 +40,29 @@ describe("shop copy", () => {
     expect(getDictionary("mk").sell.flow.photosProgress).toContain("од 8");
   });
 
+  it("translates the saved page in every country", () => {
+    const titles = new Set<string>();
+    const empties = new Set<string>();
+    for (const code of countryCodes) {
+      const saved = getDictionary(code).saved;
+      expect(saved.title.trim().length).toBeGreaterThan(3);
+      expect(saved.lead.trim().length).toBeGreaterThan(12);
+      expect(saved.emptyTitle.trim().length).toBeGreaterThan(3);
+      expect(saved.emptyBody.trim().length).toBeGreaterThan(20);
+      expect(saved.signInTitle.trim().length).toBeGreaterThan(3);
+      expect(saved.signInBody.trim().length).toBeGreaterThan(20);
+      expect(saved.browse.trim().length).toBeGreaterThan(3);
+      expect(saved.signIn.trim().length).toBeGreaterThan(2);
+      expect(saved.navLabel.trim().length).toBeGreaterThan(3);
+      expect(saved.countLabel).toContain("{count}");
+      expect(saved.countLabel.replaceAll("{count}", "3")).toContain("3");
+      titles.add(saved.title);
+      empties.add(saved.emptyBody);
+    }
+    expect(titles.size).toBe(countryCodes.length);
+    expect(empties.size).toBe(countryCodes.length);
+  });
+
   it("keeps a sign-in line for cash on delivery", () => {
     for (const code of countryCodes) {
       const order = getDictionary(code).order;

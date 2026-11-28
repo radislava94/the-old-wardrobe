@@ -3,7 +3,8 @@ import type { CountryCode } from "@/lib/countries";
 import type { Dictionary } from "@/lib/i18n";
 import { blogTwinMap } from "@/lib/journal/posts";
 import { journalChrome } from "@/lib/journal/chrome";
-import { homePath, searchPath } from "@/lib/paths";
+import { homePath, savedPath, searchPath } from "@/lib/paths";
+import { SavedLink } from "./saved-link";
 import { AccountLink } from "./account-link";
 import { CountrySwitcher } from "./country-switcher";
 import { LogoMark } from "./logo";
@@ -50,15 +51,7 @@ export function MarketHeader({
           </button>
           <input name="q" placeholder={dict.searchPlaceholder} aria-label={dict.searchLabel} />
         </form>
-        <div className="icons" aria-hidden="true">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3b2f24" strokeWidth="1.8">
-            <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z" />
-          </svg>
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3b2f24" strokeWidth="1.8">
-            <path d="M5 8h14l-1 12H6L5 8Z" />
-            <path d="M9 8V6a3 3 0 0 1 6 0v2" />
-          </svg>
-        </div>
+        <SavedLink href={savedPath(country)} countTemplate={dict.saved.countLabel} />
         <CountrySwitcher
           country={country}
           label={dict.switcherLabel}

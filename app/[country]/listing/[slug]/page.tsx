@@ -236,10 +236,11 @@ export default async function ListingPage({
                 since={`${dict.listing.memberSince} ${joined}`}
                 summary={summary}
                 figure={ratingFigure}
+                emptyLabel={dict.rating.newSeller}
                 ratingLabel={
                   summary.count
                     ? dict.rating.aria(ratingFigure, dict.rating.count(summary.count))
-                    : dict.rating.noReviews
+                    : dict.rating.newSeller
                 }
               />
             ) : null}

@@ -13,6 +13,7 @@ export type SellerCardData = {
   summary: RatingSummary;
   figure: string;
   ratingLabel: string;
+  emptyLabel: string;
 };
 
 export async function sellerCardFor(
@@ -41,6 +42,7 @@ export async function sellerCardFor(
     figure,
     ratingLabel: summary.count
       ? dict.rating.aria(figure, dict.rating.count(summary.count))
-      : dict.rating.noReviews,
+      : dict.rating.newSeller,
+    emptyLabel: dict.rating.newSeller,
   };
 }

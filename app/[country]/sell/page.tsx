@@ -1,18 +1,20 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { PostGuide } from "@/components/post-guide";
 import { SellForm } from "@/components/sell-form";
 import { commissionConfig } from "@/lib/commission/config";
 import { feePreviewCopy } from "@/lib/commission/preview-copy";
 import { freeSalesLeftFor } from "@/lib/commission/remaining";
 import { categoryKeys } from "@/lib/categories";
 import { countries, countryCodes, isCountry, type CountryCode } from "@/lib/countries";
+import { listingsRepo } from "@/lib/data";
 import { getDictionary } from "@/lib/i18n";
 import { heroPhoto } from "@/lib/photos";
-import { homePath, sellPath, signInPath } from "@/lib/paths";
+import { homePath, sellPath, signUpPath } from "@/lib/paths";
 import { UNITS_PER_EUR } from "@/lib/rates";
-import { authReady } from "@/lib/auth/config";
 import { getSession } from "@/lib/auth/session";
 import { profileForAuthUser } from "@/lib/auth/profile";
 import { sellCopy } from "@/lib/listings/sell-copy";
@@ -61,21 +63,37 @@ export default async function SellPage({
   if (!isCountry(raw)) notFound();
   const dict = getDictionary(raw);
   const country = countries[raw];
-  const session = await getSession();
-  if (!session && authReady()) {
-    redirect(`${signInPath(raw)}?mode=sign-up&next=${encodeURIComponent(sellPath(raw))}`);
+  let session: Awaited<ReturnType<typeof getSession>> = null;
+  try {
+    session = await getSession();
+  } catch (error) {
+    console.error(error);
   }
-  const profile = session ? await profileForAuthUser(session.user.id) : null;
+  if (!session) redirect(signUpPath(raw, sellPath(raw)));
+  let profile: Awaited<ReturnType<typeof profileForAuthUser>> | null = null;
+  try {
+    profile = await profileForAuthUser(session.user.id);
+  } catch (error) {
+    console.error(error);
+  }
   const [freeSalesLeft, seller] = await Promise.all([
     profile ? freeSalesLeftFor(profile.id) : Promise.resolve(commissionConfig.welcomeSales),
     sellerCardFor(profile, raw, dict),
   ]);
-  const guide = [
-    { title: dict.sell.flow.photos, body: dict.sell.flow.photosLead },
-    { title: dict.sell.flow.story, body: dict.sell.flow.storyLead },
-    { title: dict.sell.flow.price, body: dict.sell.flow.priceLead },
-    { title: dict.sell.flow.shipping, body: dict.sell.flow.shippingLead },
-  ];
+  const dismissed = (await cookies()).get("ow_sell_guide")?.value === "1";
+  let showGuide = false;
+  if (!dismissed && process.env.DATABASE_URL?.trim()) {
+    if (!profile) {
+      showGuide = true;
+    } else {
+      try {
+        const mine = await listingsRepo.listBySeller(profile.id);
+        showGuide = mine.length === 0;
+      } catch (error) {
+        console.error(error);
+      }
+    }
+  }
 
   return (
     <section className="page-block">
@@ -90,21 +108,21 @@ export default async function SellPage({
         <div className="sell-intro">
           <p className="eyebrow">{dict.nav.sell}</p>
           <h1>{dict.sell.title}</h1>
-          <p className="lead">{dict.sell.intro}</p>
+          {showGuide ? null : (
+            <>
+              <p className="lead">{dict.sell.intro}</p>
+              <p className="hint">{dict.sell.ratesNote}</p>
+              <p className="rates-table">
+                1 EUR = {UNITS_PER_EUR.MKD} MKD · {UNITS_PER_EUR.RSD} RSD · {UNITS_PER_EUR.ALL} ALL
+              </p>
+            </>
+          )}
         </div>
-        <ol className="post-guide" aria-label={dict.sell.flow.stepsLabel}>
-          {guide.map((step, index) => (
-            <li key={step.title}>
-              <span>{index + 1}</span>
-              <strong>{step.title}</strong>
-              <p>{step.body}</p>
-            </li>
-          ))}
-        </ol>
-        <SellForm
+        <PostGuide show={showGuide} copy={dict.sell.guide}>
+          <SellForm
             locale={raw}
             seller={seller}
-            signedIn={Boolean(session)}
+            signedIn
             returnPath={sellPath(raw)}
             blobConfigured={Boolean(process.env.BLOB_READ_WRITE_TOKEN)}
             countries={countryCodes.map((code) => ({
@@ -135,9 +153,7 @@ export default async function SellPage({
             freeSalesLeft={freeSalesLeft}
             fees={feePreviewCopy(dict, freeSalesLeft)}
           />
-          <p className="rates-table">
-            1 EUR = {UNITS_PER_EUR.MKD} MKD · {UNITS_PER_EUR.RSD} RSD · {UNITS_PER_EUR.ALL} ALL
-          </p>
+        </PostGuide>
       </div>
     </section>
   );

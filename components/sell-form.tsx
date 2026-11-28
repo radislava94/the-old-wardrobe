@@ -101,6 +101,7 @@ export type SellerPreview = {
   summary: RatingSummary;
   figure: string;
   ratingLabel: string;
+  emptyLabel: string;
 };
 
 export function SellForm({
@@ -1172,6 +1173,7 @@ export function SellForm({
             summary={seller.summary}
             figure={seller.figure}
             ratingLabel={seller.ratingLabel}
+            emptyLabel={seller.emptyLabel}
           />
           {failure && !failure.ok ? (
             <div className="form-error" role="alert">

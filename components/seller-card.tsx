@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Avatar } from "@/components/avatar";
-import { Stars } from "@/components/stars";
+import { SellerRating } from "@/components/seller-rating";
 import type { RatingSummary } from "@/lib/types";
 
 export function SellerCard({
@@ -12,6 +12,7 @@ export function SellerCard({
   summary,
   figure,
   ratingLabel,
+  emptyLabel,
 }: {
   href?: string;
   heading: string;
@@ -21,6 +22,7 @@ export function SellerCard({
   summary: RatingSummary;
   figure: string;
   ratingLabel: string;
+  emptyLabel: string;
 }) {
   const inner = (
     <>
@@ -29,7 +31,12 @@ export function SellerCard({
         <div>
           <h2>{heading}</h2>
           <p className="seller-name">{name}</p>
-          <Stars summary={summary} figure={figure} label={ratingLabel} />
+          <SellerRating
+            summary={summary}
+            figure={figure}
+            label={ratingLabel}
+            emptyLabel={emptyLabel}
+          />
         </div>
       </div>
       {bio ? <p>{bio}</p> : null}

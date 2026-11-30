@@ -39,6 +39,12 @@ export async function placeCodOrder(input: {
   const currency = rows[0]?.currency as CurrencyCode;
   if (rows.some((row) => row.currency !== currency)) throw new Error("currency");
   if (rows.some((row) => row.status !== "available")) throw new Error("sold");
+  const { profiles } = await import("../db/schema");
+  const people = await db
+    .select({ blocked: profiles.blocked })
+    .from(profiles)
+    .where(inArray(profiles.id, [input.buyerId, sellerId]));
+  if (people.some((person) => person.blocked)) throw new Error("blocked");
 
   const merchandiseTotal = rows.reduce((sum, row) => sum + row.priceAmount, 0);
   const priced = priceCommission({

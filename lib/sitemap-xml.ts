@@ -5,12 +5,13 @@ import {
   homeAlternatePaths,
   languageAlternates,
   listingAlternatePaths,
+  helpAlternatePaths,
   sellAlternatePaths,
   sellerAlternatePaths,
   absoluteUrl,
 } from "./seo";
 import { countryCodes, type CountryCode } from "./countries";
-import { categoryPath, homePath, listingPath, sellerPath, sellPath } from "./paths";
+import { categoryPath, helpPath, homePath, listingPath, sellerPath, sellPath } from "./paths";
 
 function escapeXml(value: string): string {
   return value
@@ -85,6 +86,14 @@ export async function countrySitemapXml(country: CountryCode): Promise<string> {
     urlEntry({
       path: sellPath(country),
       languages: languageAlternates(sellAlternatePaths(), sellPath("mk")),
+      priority: 0.4,
+    }),
+  );
+
+  entries.push(
+    urlEntry({
+      path: helpPath(country),
+      languages: languageAlternates(helpAlternatePaths(), helpPath("mk")),
       priority: 0.4,
     }),
   );

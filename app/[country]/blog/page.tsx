@@ -5,7 +5,7 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 import { countries, countryCodes, isCountry } from "@/lib/countries";
 import { journalChrome } from "@/lib/journal/chrome";
 import { blogIndexLanguages } from "@/lib/journal/languages";
-import { postsForCountry } from "@/lib/journal/posts";
+import { loadJournalPosts } from "@/lib/journal/load";
 import { getDictionary } from "@/lib/i18n";
 import { blogIndexPath, blogPath, homePath } from "@/lib/paths";
 import { pageMetadata } from "@/lib/seo";
@@ -40,7 +40,9 @@ export default async function BlogIndexPage({
   if (!isCountry(country)) notFound();
   const dict = getDictionary(country);
   const chrome = journalChrome[country];
-  const posts = postsForCountry(country);
+  const posts = (await loadJournalPosts())
+    .filter((post) => post.country === country)
+    .sort((a, b) => (a.published < b.published ? 1 : -1));
   const format = new Intl.DateTimeFormat(countries[country].intlLocale, {
     day: "numeric",
     month: "long",
@@ -71,7 +73,7 @@ export default async function BlogIndexPage({
                 <h2>
                   <Link href={blogPath(country, post.slug)}>{post.title}</Link>
                 </h2>
-                <p>{post.description}</p>
+                <p>{post.excerpt || post.description}</p>
                 <Link className="journal-more" href={blogPath(country, post.slug)}>
                   {chrome.read} →
                 </Link>

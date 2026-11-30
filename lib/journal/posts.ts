@@ -20,6 +20,11 @@ export type JournalPost = {
   categories: CategoryKey[];
   cities: string[];
   body: string;
+  /** Card text. Seeded articles copy the meta description. */
+  excerpt: string;
+  coverUrl: string | null;
+  /** Hidden articles stay out of the public site. */
+  visible: boolean;
 };
 
 const root = path.join(process.cwd(), "content", "blog");
@@ -103,6 +108,9 @@ function readCountry(country: CountryCode): JournalPost[] {
       categories: categories as CategoryKey[],
       cities,
       body,
+      excerpt: description,
+      coverUrl: null,
+      visible: true,
     };
   });
 }

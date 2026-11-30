@@ -30,6 +30,7 @@ const sr: Dictionary = {
     shippingFree: "Kurir naplaćuje svoju tarifu posebno. Prodavnica ne izmišlja taj iznos.",
     shippingExtra: "Kurir naplaćuje sopstvenu tarifu posebno. Prodavnica ne izmišlja taj iznos.",
     signIn: "Prijavi se da naručiš.",
+    blocked: "Ovaj nalog je blokiran i ne može da naručuje.",
     pending: "Čeka",
     paid: "Plaćeno",
     refused: "Odbijeno",
@@ -270,6 +271,7 @@ const sr: Dictionary = {
     aiInvalid: "Predlog nije upotrebljiv. Priča nije sačuvana.",
     photoLocal: "Fotografija ide direktno na Vercel Blob. Ključ nije postavljen i oglas ostaje na formi.",
     signIn: "Prijavite se da sačuvate oglas.",
+    blocked: "Ovaj nalog je blokiran i ne može da prodaje.",
     priceDropNote: "Ako spustite cenu, ljudi koji su sačuvali komad dobijaju imejl kad je pošta uključena.",
     sellerKind: "Kakav ste prodavac",
     sellerPrivate: "Privatan",
@@ -507,6 +509,53 @@ const sr: Dictionary = {
       standard:
         "5%, i naknada ne prelazi granicu. Fakturiše se na kraju meseca za plaćene porudžbine.",
     },
+  },
+  help: {
+    nav: "Centar za pomoć",
+    title: "Pomoć",
+    description: "Kako se prodaje, kako se plaća kuriru i kako da nam pišete.",
+    lead: "Kratki odgovori o tome kako ormar radi, i mesto da nam pišete.",
+    faqTitle: "Česta pitanja",
+    questions: [
+      {
+        q: "Da li mi treba nalog da prodajem?",
+        a: "Da. Oglas se piše sa prijavljenog naloga. Razgledanje je otvoreno bez naloga.",
+      },
+      {
+        q: "Kako se plaća?",
+        a: "U gotovini, kad paket stigne. Kupac daje novac za komad prodavcu. Prodavnica taj novac ne prima.",
+      },
+      {
+        q: "Ko plaća dostavu?",
+        a: "Kupac plaća tarifu kurira povrh cene. Nije uračunata u cenu komada, i prodavnica ne određuje iznos.",
+      },
+      {
+        q: "Ko šalje paket?",
+        a: "Prodavac ga pakuje i predaje kuriru. Prodavnica ne šalje pakete.",
+      },
+      {
+        q: "Ima li naknade?",
+        a: "Na početku je naknada 0%. Ne dodaje se na gotovinu koju kupac daje prodavcu.",
+      },
+      {
+        q: "Ima li zaštite ili praćenja paketa?",
+        a: "Ne. Ne obećavamo zaštitu kupovine i ne pratimo paket.",
+      },
+    ],
+    contactTitle: "Pišite nam",
+    name: "Ime",
+    email: "Imejl",
+    link: "Veza do porudžbine ili oglasa",
+    linkHint: "Nije obavezno.",
+    message: "Poruka",
+    send: "Pošalji",
+    sent: "Poruka je sačuvana. Pročitaćemo je.",
+    fields: "Popunite ime i poruku.",
+    emailError: "Imejl ne izgleda potpun.",
+    messageError: "Neka poruka bude bar jedna rečenica.",
+    linkError: "Veza treba da bude adresa stranice ili http veza.",
+    rate: "Poslali ste nekoliko poruka za kratko vreme. Sačekajte malo.",
+    website: "Veb sajt",
   },
 };
 

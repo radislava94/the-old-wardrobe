@@ -2,7 +2,7 @@
 
 import { and, eq, ne } from "drizzle-orm";
 import { getSession } from "../auth/session";
-import { ensureProfile } from "../auth/profile";
+import { ensureProfile, profileForAuthUser } from "../auth/profile";
 import { listingsRepo } from "../data";
 import { getDb } from "../db/client";
 import { listingPhotos, profiles } from "../db/schema";
@@ -65,6 +65,10 @@ export async function saveListing(input: SaveListingInput): Promise<PublishResul
     if (!session) return { ok: false, error: { code: "unauthenticated" } } as const;
     if (input.country === "mk" || input.country === "bg" || input.country === "sr-rs" || input.country === "sq-al") {
       await ensureProfile(session.user, input.country);
+    }
+    const profile = await profileForAuthUser(session.user.id);
+    if (profile?.blocked) {
+      return { ok: false, error: { code: "invalid", fields: [{ field: "account", code: "blocked" }] } };
     }
     const previous = input.id ? await listingsRepo.getById(input.id) : null;
     const result = await saveForSeller(store(), vercelBlobReader(), session.user.id, input);

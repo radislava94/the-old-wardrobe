@@ -339,7 +339,8 @@ export default async function ListingPage({
                   </Link>
                 </p>
               )}
-              {viewer && seller && viewer.id !== seller.id && listing.status === "available" ? (
+              {viewer?.blocked || query.order === "blocked" ? <p className="hint">{dict.order.blocked}</p> : null}
+              {viewer && !viewer.blocked && seller && viewer.id !== seller.id && listing.status === "available" ? (
                 <form className="sell-form offer-form" action={placeOrder}>
                   <h2>{dict.order.place}</h2>
                   <input type="hidden" name="listingId" value={listing.id} />

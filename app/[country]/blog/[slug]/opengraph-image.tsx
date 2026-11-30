@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { countries } from "@/lib/countries";
-import { journalCountry, postBySlug } from "@/lib/journal/posts";
+import { loadPost } from "@/lib/journal/load";
+import { journalCountry } from "@/lib/journal/posts";
 import { ogSize } from "@/lib/og/card";
 import { renderOgImage } from "@/lib/og/render";
 
@@ -17,7 +18,7 @@ export default async function OpenGraphImage({
   const { country, slug } = await params;
   const code = journalCountry(country);
   if (!code) notFound();
-  const post = postBySlug(code, slug);
+  const post = await loadPost(code, slug);
   if (!post) notFound();
 
   return renderOgImage({

@@ -34,6 +34,8 @@ export const profiles = pgTable(
     sellerKind: text("seller_kind").notNull().default("private"),
     /** Placeholder only. Nothing sends an SMS. */
     phoneVerified: boolean("phone_verified").notNull().default(false),
+    /** A blocked person cannot sell or place an order. */
+    blocked: boolean("blocked").notNull().default(false),
   },
   (table) => [
     uniqueIndex("profiles_country_handle").on(table.country, table.handle),
@@ -353,14 +355,18 @@ export const listingReports = pgTable(
     reason: text("reason").notNull(),
     note: text("note"),
     createdAt: date("created_at", { mode: "string" }).notNull(),
+    /** open until an admin hides, restores, or dismisses it. */
+    status: text("status").notNull().default("open"),
   },
   (table) => [
     uniqueIndex("listing_reports_listing_reporter").on(table.listingId, table.reporterId),
     index("listing_reports_listing").on(table.listingId),
+    index("listing_reports_status").on(table.status),
     check(
       "listing_reports_reason",
       sql`${table.reason} in ('not_as_described', 'prohibited', 'other')`,
     ),
+    check("listing_reports_status", sql`${table.status} in ('open', 'closed')`),
   ],
 );
 
@@ -393,4 +399,74 @@ export const reviews = pgTable(
       sql`${table.country} in ('mk', 'bg', 'sr-rs', 'sq-al')`,
     ),
   ],
+);
+
+/** One row per locale. Rows that share `topic` are the same article. */
+export const blogPosts = pgTable(
+  "blog_posts",
+  {
+    id: text("id").primaryKey(),
+    topic: text("topic").notNull(),
+    country: text("country").notNull(),
+    slug: text("slug").notNull(),
+    title: text("title").notNull(),
+    description: text("description").notNull(),
+    excerpt: text("excerpt").notNull(),
+    body: text("body").notNull(),
+    published: date("published", { mode: "string" }).notNull(),
+    /** JSON array of category keys. */
+    categories: text("categories").notNull(),
+    /** JSON array of city names. */
+    cities: text("cities").notNull(),
+    coverUrl: text("cover_url"),
+    visible: boolean("visible").notNull().default(true),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("blog_posts_country_slug").on(table.country, table.slug),
+    uniqueIndex("blog_posts_country_topic").on(table.country, table.topic),
+    index("blog_posts_topic").on(table.topic),
+    check("blog_posts_country", sql`${table.country} in ('mk', 'bg', 'sr-rs', 'sq-al')`),
+  ],
+);
+
+/** Set once the file articles have been copied in. Later deploys leave edits and deletes alone. */
+export const blogSeed = pgTable("blog_seed", {
+  id: text("id").primaryKey(),
+  seededAt: text("seeded_at").notNull(),
+});
+
+export const helpTickets = pgTable(
+  "help_tickets",
+  {
+    id: text("id").primaryKey(),
+    country: text("country").notNull(),
+    name: text("name").notNull(),
+    email: text("email").notNull(),
+    link: text("link"),
+    message: text("message").notNull(),
+    status: text("status").notNull().default("open"),
+    userId: text("user_id"),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [
+    index("help_tickets_status").on(table.status, table.createdAt),
+    index("help_tickets_email").on(table.email),
+    check("help_tickets_country", sql`${table.country} in ('mk', 'bg', 'sr-rs', 'sq-al')`),
+    check("help_tickets_status", sql`${table.status} in ('open', 'answered', 'closed')`),
+  ],
+);
+
+export const helpReplies = pgTable(
+  "help_replies",
+  {
+    id: text("id").primaryKey(),
+    ticketId: text("ticket_id")
+      .notNull()
+      .references(() => helpTickets.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    createdAt: text("created_at").notNull(),
+    emailed: boolean("emailed").notNull().default(false),
+  },
+  (table) => [index("help_replies_ticket").on(table.ticketId)],
 );

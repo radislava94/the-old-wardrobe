@@ -36,6 +36,7 @@ export type Dictionary = {
     shippingFree: string;
     shippingExtra: string;
     signIn: string;
+    blocked: string;
     pending: string;
     paid: string;
     refused: string;
@@ -224,6 +225,7 @@ export type Dictionary = {
     aiInvalid: string;
     photoLocal: string;
     signIn: string;
+    blocked: string;
     priceDropNote: string;
     sellerKind: string;
     sellerPrivate: string;
@@ -441,5 +443,27 @@ export type Dictionary = {
       under_threshold: string;
       standard: string;
     };
+  };
+  help: {
+    nav: string;
+    title: string;
+    description: string;
+    lead: string;
+    faqTitle: string;
+    questions: { q: string; a: string }[];
+    contactTitle: string;
+    name: string;
+    email: string;
+    link: string;
+    linkHint: string;
+    message: string;
+    send: string;
+    sent: string;
+    fields: string;
+    emailError: string;
+    messageError: string;
+    linkError: string;
+    rate: string;
+    website: string;
   };
 };

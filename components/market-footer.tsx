@@ -3,7 +3,7 @@ import { categoryKeys } from "@/lib/categories";
 import type { CountryCode } from "@/lib/countries";
 import type { Dictionary } from "@/lib/i18n";
 import { journalChrome } from "@/lib/journal/chrome";
-import { blogIndexPath, categoryPath, homePath, privacyPath, searchPath, sellPath } from "@/lib/paths";
+import { blogIndexPath, categoryPath, helpPath, homePath, privacyPath, searchPath, sellPath } from "@/lib/paths";
 import { CONTACT_EMAIL } from "@/lib/site";
 import { LetterForm } from "./letter-form";
 
@@ -41,6 +41,9 @@ export function MarketFooter({
           <div>
             <h2>{dict.footer.help}</h2>
             <ul>
+              <li>
+                <Link href={helpPath(country)}>{dict.help.nav}</Link>
+              </li>
               <li>
                 <Link href={sellPath(country)}>{dict.footer.howToSell}</Link>
               </li>

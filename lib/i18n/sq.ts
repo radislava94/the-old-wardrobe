@@ -30,6 +30,7 @@ const sq: Dictionary = {
     shippingFree: "Korrieri e merr tarifën veçmas. Dyqani nuk e shpik atë shumë.",
     shippingExtra: "Korrieri e merr tarifën e vet veçmas. Dyqani nuk e shpik shumën.",
     signIn: "Hyr që të porositësh.",
+    blocked: "Ky llogari është e bllokuar dhe nuk mund të porosisë.",
     pending: "Pret",
     paid: "E paguar",
     refused: "E refuzuar",
@@ -270,6 +271,7 @@ const sq: Dictionary = {
     aiInvalid: "Sugjerimi nuk vlen. Teksti nuk është ruajtur.",
     photoLocal: "Fotografia ngarkohet drejt e në Vercel Blob. Çelësi nuk është vendosur dhe shpallja mbetet në formë.",
     signIn: "Hyni që ta ruani shpalljen.",
+    blocked: "Ky llogari është e bllokuar dhe nuk mund të shesë.",
     priceDropNote: "Nëse e ulni çmimin, njerëzit që e kanë ruajtur copën marrin email kur posta është e ndezur.",
     sellerKind: "Çfarë shitësi jeni",
     sellerPrivate: "Privat",
@@ -501,6 +503,53 @@ const sq: Dictionary = {
       standard:
         "5%, dhe tarifa nuk e kalon kufirin. Faturat në fund të muajit për porositë e paguara.",
     },
+  },
+  help: {
+    nav: "Qendra e ndihmës",
+    title: "Ndihmë",
+    description: "Si shitet, si paguhet te korrieri dhe si na shkruani.",
+    lead: "Përgjigje të shkurtra për mënyrën si punon garderoba, dhe një vend për të na shkruar.",
+    faqTitle: "Pyetje të shpeshta",
+    questions: [
+      {
+        q: "A më duhet një llogari për të shitur?",
+        a: "Po. Shpallja shkruhet nga një llogari e futur. Shfletimi është i hapur pa llogari.",
+      },
+      {
+        q: "Si paguhet?",
+        a: "Me para në dorë, kur paketa arrin. Blerësi ia jep paratë e copës shitësit. Dyqani nuk i merr ato para.",
+      },
+      {
+        q: "Kush e paguan dërgesën?",
+        a: "Blerësi e paguan tarifën e korrierit sipër. Nuk është në çmimin e copës dhe dyqani nuk e cakton shumën.",
+      },
+      {
+        q: "Kush e dërgon paketën?",
+        a: "Shitësi e paketon dhe ia dorëzon korrierit. Dyqani nuk dërgon paketa.",
+      },
+      {
+        q: "A ka komision?",
+        a: "Në fillim komisioni është 0%. Nuk i shtohet parave që blerësi ia jep shitësit.",
+      },
+      {
+        q: "A ka mbrojtje ose ndjekje të paketës?",
+        a: "Jo. Nuk premtojmë mbrojtje për blerjen dhe nuk e ndjekim paketën.",
+      },
+    ],
+    contactTitle: "Na shkruani",
+    name: "Emri",
+    email: "Email",
+    link: "Lidhje te porosia ose shpallja",
+    linkHint: "Nuk është e detyrueshme.",
+    message: "Mesazhi",
+    send: "Dërgo",
+    sent: "Mesazhi u ruajt. Do ta lexojmë.",
+    fields: "Plotësoni emrin dhe mesazhin.",
+    emailError: "Emaili nuk duket i plotë.",
+    messageError: "Mesazhi le të jetë të paktën një fjali.",
+    linkError: "Lidhja duhet të jetë adresë faqeje ose lidhje http.",
+    rate: "Dërguat disa mesazhe për një kohë të shkurtër. Prisni pak.",
+    website: "Faqe uebi",
   },
 };
 

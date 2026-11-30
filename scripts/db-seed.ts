@@ -3,6 +3,7 @@ import { listings as catalogListings, users } from "../lib/data/catalog";
 import { reviews as catalogReviews } from "../lib/data/reviews-catalog";
 import { closeDb, getDb } from "../lib/db/client";
 import { listings, profiles, reviews } from "../lib/db/schema";
+import { seedBlogFromFiles } from "../lib/journal/seed";
 import "./load-env";
 
 async function main() {
@@ -137,8 +138,9 @@ async function main() {
     throw new Error(`Seeded ${storedReviews.length} reviews, expected ${catalogReviews.length}.`);
   }
 
+  const blog = await seedBlogFromFiles(db);
   console.log(
-    `Seeded ${storedUsers.length} profiles, ${storedListings.length} listings, ${storedReviews.length} reviews.`,
+    `Seeded ${storedUsers.length} profiles, ${storedListings.length} listings, ${storedReviews.length} reviews. Blog ${blog}.`,
   );
   await closeDb();
 }

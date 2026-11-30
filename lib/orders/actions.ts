@@ -17,6 +17,7 @@ export async function placeOrder(formData: FormData) {
   if (!session) redirect(`${signInPath(country)}?next=${encodeURIComponent(path)}`);
   const profile = await profileForAuthUser(session.user.id);
   if (!profile) redirect(signInPath(country));
+  if (profile.blocked) redirect(`${path}?order=blocked`);
   const courierName = String(formData.get("courier") ?? "");
   if (!(courierChoices[country] as readonly string[]).includes(courierName)) {
     redirect(`${path}?order=courier`);
@@ -30,7 +31,8 @@ export async function placeOrder(formData: FormData) {
       courierName,
       country,
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && error.message === "blocked") redirect(`${path}?order=blocked`);
     redirect(`${path}?order=fields`);
   }
   redirect(`/${country}/order/${id}`);
@@ -47,7 +49,7 @@ export async function updateOrderStatus(formData: FormData) {
   const session = await getSession();
   if (!session) redirect(signInPath(country));
   const profile = await profileForAuthUser(session.user.id);
-  if (!profile) redirect(signInPath(country));
+  if (!profile || profile.blocked) redirect(signInPath(country));
   await setOrderStatus({ orderId, actorId: profile.id, next });
   redirect(`/${country}/order/${orderId}`);
 }

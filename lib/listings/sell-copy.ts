@@ -69,6 +69,7 @@ export function sellCopy(dict: ReturnType<typeof getDictionary>) {
       "ai-rate-limited": dict.sell.aiRateLimited,
       "ai-invalid": dict.sell.aiInvalid,
       forbidden: dict.sell.signIn,
+      blocked: dict.sell.blocked,
     },
   };
 }

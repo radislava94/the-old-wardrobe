@@ -52,6 +52,10 @@ export function privacyPath(country: CountryCode): string {
   return `/${country}/privacy`;
 }
 
+export function helpPath(country: CountryCode): string {
+  return `/${country}/help`;
+}
+
 /** Stay on this site. Reject protocol-relative and other-country targets. */
 export function safeNextPath(country: CountryCode, next: string | undefined): string {
   if (!next || !next.startsWith(`/${country}/`) || next.startsWith("//") || next.includes("\\")) {

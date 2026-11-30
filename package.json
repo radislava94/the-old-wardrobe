@@ -16,6 +16,7 @@
     "test:moderation": "node --import tsx --test tests/moderation.test.ts",
     "db:migrate": "tsx scripts/db-migrate.ts",
     "db:seed": "tsx scripts/db-seed.ts",
+    "db:seed-blog": "tsx scripts/db-seed-blog.ts",
     "db:setup": "tsx scripts/db-migrate.ts && tsx scripts/db-seed.ts"
   },
   "dependencies": {

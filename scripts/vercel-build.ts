@@ -74,6 +74,12 @@ async function main(): Promise<void> {
       process.exit(1);
     }
     console.log("production migrate: listings.visibility is present.");
+    console.log("production blog seed: copying file articles when the blog table is still empty");
+    const seedStatus = run("npm", ["run", "db:seed-blog"]);
+    if (seedStatus !== 0) {
+      console.error("production blog seed: failed. Not starting next build.");
+      process.exit(seedStatus);
+    }
   } else if (process.env.VERCEL_ENV === "production") {
     console.log("production migrate: skipped because DATABASE_URL is not set.");
   } else {

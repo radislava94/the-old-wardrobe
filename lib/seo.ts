@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { categoryPath, homePath, listingPath, sellerPath, sellPath } from "./paths";
+import { categoryPath, helpPath, homePath, listingPath, sellerPath, sellPath } from "./paths";
 import { countries, countryCodes, type CountryCode } from "./countries";
 import { siteUrl } from "./site";
 import type { CategoryKey, Listing, RatingSummary, User } from "./types";
@@ -35,6 +35,13 @@ export function categoryAlternatePaths(
   return Object.fromEntries(
     countryCodes.map((code) => [code, categoryPath(code, key)]),
   ) as Record<CountryCode, string>;
+}
+
+export function helpAlternatePaths(): Record<CountryCode, string> {
+  return Object.fromEntries(countryCodes.map((code) => [code, helpPath(code)])) as Record<
+    CountryCode,
+    string
+  >;
 }
 
 export function sellAlternatePaths(): Record<CountryCode, string> {

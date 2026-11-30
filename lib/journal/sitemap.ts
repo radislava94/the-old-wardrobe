@@ -1,7 +1,7 @@
 import { countries, type CountryCode } from "../countries";
 import { blogIndexPath, blogPath } from "../paths";
 import { absoluteUrl } from "../seo";
-import { equivalents, postsForCountry } from "./posts";
+import { allPosts, type JournalPost } from "./posts";
 
 function escapeXml(value: string): string {
   return value
@@ -35,8 +35,11 @@ ${last}    <changefreq>monthly</changefreq>
   </url>`;
 }
 
-export function blogSitemapXml(country: CountryCode): string {
-  const posts = postsForCountry(country);
+export function blogSitemapXml(country: CountryCode, pool?: readonly JournalPost[]): string {
+  const all = (pool ?? allPosts()).filter((post) => post.visible);
+  const posts = all
+    .filter((post) => post.country === country)
+    .sort((a, b) => (a.published < b.published ? 1 : -1));
   const indexes = (["mk", "bg", "sr-rs", "sq-al"] as const).map((code) => ({
     hreflang: countries[code].hreflang,
     path: blogIndexPath(code),
@@ -51,7 +54,7 @@ export function blogSitemapXml(country: CountryCode): string {
   ];
 
   for (const post of posts) {
-    const twins = equivalents(post.topic);
+    const twins = all.filter((item) => item.topic === post.topic);
     const alternates = twins.map((twin) => ({
       hreflang: countries[twin.country].hreflang,
       path: blogPath(twin.country, twin.slug),

@@ -1,5 +1,6 @@
 import { isCountry } from "@/lib/countries";
 import { countryCodes } from "@/lib/countries";
+import { loadJournalPosts } from "@/lib/journal/load";
 import { blogSitemapXml } from "@/lib/journal/sitemap";
 
 export function generateStaticParams() {
@@ -14,10 +15,11 @@ export async function GET(
   if (!isCountry(country)) {
     return new Response("Not Found", { status: 404 });
   }
-  return new Response(blogSitemapXml(country), {
+  const posts = await loadJournalPosts();
+  return new Response(blogSitemapXml(country, posts), {
     headers: {
       "Content-Type": "application/xml; charset=utf-8",
-      "Cache-Control": "public, max-age=3600",
+      "Cache-Control": "public, max-age=0, must-revalidate",
     },
   });
 }

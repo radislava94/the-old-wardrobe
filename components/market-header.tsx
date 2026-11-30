@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { CountryCode } from "@/lib/countries";
 import type { Dictionary } from "@/lib/i18n";
-import { blogTwinMap } from "@/lib/journal/posts";
+import { loadBlogTwinMap } from "@/lib/journal/load";
 import { journalChrome } from "@/lib/journal/chrome";
 import { homePath, searchPath } from "@/lib/paths";
 import { AccountLink } from "./account-link";
@@ -9,7 +9,7 @@ import { CountrySwitcher } from "./country-switcher";
 import { LogoMark } from "./logo";
 import { MainNav } from "./main-nav";
 
-export function MarketHeader({
+export async function MarketHeader({
   country,
   dict,
   signInLabel,
@@ -63,7 +63,7 @@ export function MarketHeader({
           country={country}
           label={dict.switcherLabel}
           allLabel={dict.allCountries}
-          blogTwins={blogTwinMap()}
+          blogTwins={await loadBlogTwinMap()}
         />
       </div>
     </header>

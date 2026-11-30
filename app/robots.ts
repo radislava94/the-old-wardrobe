@@ -6,7 +6,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/mk/search", "/bg/search", "/sr-rs/search", "/sq-al/search"],
+      disallow: ["/mk/search", "/bg/search", "/sr-rs/search", "/sq-al/search", "/admin"],
     },
     sitemap: absoluteUrl("/sitemap.xml"),
   };
